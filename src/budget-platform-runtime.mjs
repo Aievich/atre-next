@@ -162,6 +162,80 @@ function requestedRegions(question, data) {
     .map(item => item.id))];
 }
 
+const incomeAliases = [
+  [['ндфл'],['01000010102000010000110']],
+  [['ндпи'],['01000010701000010000110']],
+  [['ндс'],['01000010301000010000110','01000010401000010000110']],
+  [['акцизы'],['01000010302000010000110','01000010402000010000110']],
+  [['усн','упрощенка','упрощенная система налогообложения'],['01000010501000000000110']],
+  [['усн доходы','усн с объектом доходы'],['01000010501010010000110']],
+  [['усн доходы минус расходы','усн доходы за вычетом расходов'],['01000010501020010000110']],
+  [['аусн','автоматизированная упрощенная система налогообложения'],['01000010507000010000110']],
+  [['псн','патентная система','патентная система налогообложения'],['01000010504000020000110']],
+  [['есхн','сельхозналог'],['01000010503000010000110']],
+  [['енвд'],['01000010502000020000110']],
+  [['нпд','налог для самозанятых'],['01000010506000010000110']],
+  [['транспортный налог','транспортному налогу','транспортного налога','транспортный','транспортному'],['01000010604000020000110']],
+  [['земельный налог','земельному налогу','земельного налога','земельный','земельному'],['01000010606000000000110']],
+  [['налог на прибыль'],['01000010101000000000110']],
+  [['налог на имущество'],['01000010601000000000110','01000010602000020000110']],
+  [['срп','соглашения о разделе продукции'],['01000010101020010000110','01000010702000010000110','01000010903060010000110','01000011405000010000440']]
+].flatMap(([names,ids])=>names.map(name=>[ids,name]));
+
+const incomeNames = new WeakMap();
+function resolveIncomeNames(question,data,view) {
+  const categories = data.categories;
+  const codes = [...new Set(question.match(/\b\d{23}\b/g)||[])];
+  if (codes.length) {
+    const unknown = codes.find(id=>!categories.has(id));
+    if (unknown) return {error:{text:`Код дохода ${unknown} не найден в наборе.`}};
+    // A code also disambiguates a quoted article name and its internal dates.
+    return {selected:codes, context:question.replace(/«[^»]+»|"[^"]+"/g,match=>
+      codes.some(id=>key(categories.get(id))===key(match))?' ':match)};
+  }
+  let index = incomeNames.get(categories);
+  if (!index) {
+    index = new Map();
+    for (const [id,label] of categories) {
+      const name = key(label);
+      if (!index.has(name)) index.set(name,[]);
+      index.get(name).push(id);
+    }
+    incomeNames.set(categories,index);
+  }
+  const quotes = [...question.matchAll(/«([^»]+)»|"([^"]+)"/g)].map(match=>key(match[1]??match[2]));
+  const exact = quotes.filter(label=>index.has(label));
+  const categoryMatches = exact.length ? exact.map(normalized=>({normalized})) : named(question,categories);
+  const aliasMatches = named(question,incomeAliases);
+  const isAncestor = (parent,id) => {
+    for (let cursor=data.categoryMeta?.get(id)?.parent;cursor;cursor=data.categoryMeta.get(cursor)?.parent) {
+      if (cursor===parent) return true;
+    }
+    return false;
+  };
+  const selected = new Set();
+  for (const {normalized} of categoryMatches) {
+    const ids = index.get(normalized);
+    const roots = ids.filter(id=>!ids.some(other=>isAncestor(other,id)));
+    if (roots.length>1 && !ids.includes(view.category)) return {error:{
+      text:'У этого названия несколько кодов. Укажите код в вопросе или выберите показатель в фильтре.',lines:roots
+    }};
+    selected.add(roots.length===1 ? roots[0] : view.category);
+  }
+  for (const match of aliasMatches) {
+    const ids = match.id.filter(id=>categories.has(id));
+    if ([...selected].some(id=>ids.includes(id)||ids.some(parent=>isAncestor(parent,id)))) continue;
+    if (categoryMatches.length && categoryMatches.some(({normalized})=>
+      (' '+stems(normalized)+' ').includes(' '+stems(match.label)+' '))) continue;
+    ids.forEach(id=>selected.add(id));
+  }
+  let context = ' '+key(question)+' ';
+  for (const name of [...new Set([...categoryMatches.map(item=>item.normalized),...exact])].sort((a,b)=>b.length-a.length)) {
+    context = context.replaceAll(' '+name+' ',' ');
+  }
+  return {selected:[...selected],context};
+}
+
 function sampleQuestions(data, view) {
   const year = view.year, base = view.base || data.years.findLast(item => item < year);
   const kinds = [...data.categories.keys()];
@@ -522,7 +596,8 @@ function answerBudgetChanges(query,data,view,years,selected,territories) {
 
 function answerBudget(question, data, view) {
   question = normalizeBudgetQuestion(question);
-  const query = key(question), unit = metric => measures[metric][1];
+  let query = key(question);
+  const unit = metric => measures[metric][1];
   const unavailable = text => ({text});
   if (/какие виды|виды доходов доступны/.test(query)) {
     const ids = [...data.categories.keys()];
@@ -531,32 +606,14 @@ function answerBudget(question, data, view) {
       lines: list.slice(0,20).map(id => data.categories.get(id)),
       note: list.length < ids.length || ids.length > 20 ? 'Полный перечень с кодами и вложенными статьями доступен в фильтре «Вид дохода».' : ''};
   }
-  const explicitYears = [...new Set((query.match(/\b(?:19|20|21|22)\d{2}\b/g) || []).map(Number))];
+  const resolution = resolveIncomeNames(question,data,view);
+  if (resolution.error) return resolution.error;
+  const {selected,context: questionContext} = resolution;
+  const explicitYears = [...new Set((key(questionContext).match(/\b(?:19|20|21|22)\d{2}\b/g) || []).map(Number))];
   const invalid = explicitYears.find(year => !data.periods.has(year));
   if (invalid) return unavailable(`За ${invalid} год данных нет. Доступны ${data.years.join(', ')}.`);
-  const codes = query.match(/\b\d{23}\b/g) || [];
-  const unknownCode = codes.find(code => !data.categories.has(code));
-  if (unknownCode) return unavailable(`Код дохода ${unknownCode} не найден в наборе.`);
-  const quotes = [...question.matchAll(/«([^»]+)»|"([^"]+)"/g)].map(match => key(match[1] ?? match[2]));
-  const entries = [...data.categories];
-  const exact = entries.filter(([, label]) => quotes.includes(key(label)));
-  const matches = exact.length ? exact.map(([id,label]) => ({id,label,normalized:key(label)})) : named(question, data.categories);
-  const ambiguous = matches.find(item =>
-    matches.some(other => other.id !== item.id && other.normalized === item.normalized));
-  if (!codes.length && ambiguous) {
-    if (matches.some(item => item.id === view.category && item.normalized === ambiguous.normalized)) {
-      matches.splice(0,matches.length,...matches.filter(item =>
-        item.normalized !== ambiguous.normalized || item.id === view.category));
-    } else return {text: 'У этого названия несколько кодов. Укажите код в вопросе или выберите показатель в фильтре.',
-      lines: matches.filter(item => item.normalized === ambiguous.normalized).map(item => item.id)};
-  }
-  const selected = [...new Set(codes.length ? codes : matches.map(item => item.id))];
-  for (const [short,full] of [['ндфл','налог на доходы физических лиц'],['ндпи','налог на добычу полезных ископаемых'],['ндс','налог на добавленную стоимость']]) {
-    if (codes.length || !query.split(' ').includes(short)) continue;
-    const found = entries.filter(([, label]) => [short,full].includes(key(label)));
-    if (found.length === 1 && !selected.includes(found[0][0])) selected.push(found[0][0]);
-  }
-  if (!selected.length && /(?:^| )(?:ндфл|ндпи|ндс|акциз\S*|налог на\S*|налога на)(?: |$)/.test(query)) {
+  if (!selected.length && (named(question,incomeAliases).length ||
+      /(?:^| )(?:акциз\S*|налог на\S*|налога на)(?: |$)/.test(query))) {
     return unavailable('Такой вид доходов не найден. Посмотрите список «Какие виды доходов доступны?».');
   }
   if (!selected.length && /всего доходов|все доходы|по всем доходам|общие доходы|доходы всего|доходов бюджета/.test(query)) {
@@ -566,6 +623,7 @@ function answerBudget(question, data, view) {
   if (!selected.length && /(?:по виду|видов|вид дохода)\s*[«"]/i.test(question)) {
     return unavailable('Вид дохода не найден. Укажите название из списка показателей.');
   }
+  query = key(questionContext);
   const quotedRegions = [...question.matchAll(/(?:регионе|регион|территории|территория)\s*(?:«([^»]+)»|"([^"]+)")/gi)]
     .map(match => match[1] ?? match[2]);
   const unknownRegion = quotedRegions.find(name => !requestedRegions(name, data).length);
@@ -575,8 +633,10 @@ function answerBudget(question, data, view) {
   const kinds = selected.length ? selected :
     [view.category, !structure && (trending || /сравн.*видов/.test(query)) ? view.other : ''].filter(Boolean);
   const [kind] = kinds;
-  const territories = requestedRegions(question, data);
-  const extended = answerBudgetRank(query,data,view,explicitYears,kind,territories) ||
+  const territories = requestedRegions(questionContext, data);
+  const extended = (selected.length>1 && /какое место|на каком месте|место .* в рейтинге|позици.*занима|ранг/.test(query) ?
+    {text:'В запросе несколько статей отчёта. Для места в рейтинге уточните одну статью по названию или коду.',lines:selected.map(id=>data.categories.get(id)+' · '+id)} :
+    answerBudgetRank(query,data,view,explicitYears,kind,territories)) ||
     answerBudgetChanges(query,data,view,explicitYears,selected,territories);
   if (extended) return extended;
   const analysis = answerBudgetAnalysis(query,data,view,explicitYears,selected,territories);
@@ -684,7 +744,8 @@ function answerBudget(question, data, view) {
     const extremes = answerExtremes(full,row=>data.regions.get(row.id)+(kinds.length>1?' · '+data.categories.get(row.category):''),unit(metric));
     return {text:kinds.length>1?measures[metric][0]+' · '+period(data,target)+(change?' к '+base:''):context,...result,
       conclusion:endpoints || result.table ? extremes : '',
-      note:full.length?'Подходящих значений: '+full.length+'.':'Подходящих значений нет.'};
+      note:(full.length?'Подходящих значений: '+full.length+'.':'Подходящих значений нет.')+
+        (kinds.length>1?' Статьи отчёта показаны отдельно. Общая сумма по ним не рассчитана.':'')};
   }
   if (/сравн|разниц|отрыв|сколько|поступлен|дол[яиюей]|изменил|прирост|темп|сниж/.test(query)) {
     const ids = requestedScope(query,data,territories,view.regions);
@@ -832,6 +893,10 @@ export async function answerPackedBudget(income, question, params) {
     request.onsuccess = ()=>resolve(request.result);
     request.onerror = ()=>resolve(null);
   }).finally(()=>storage.close());
+  return createPackedBudgetAnswer(income,index,params,extension)(question);
+}
+
+export function createPackedBudgetAnswer(income,index=0,params=new URLSearchParams(),extension) {
   const data = packBudget(income,index,extension);
   const year = data.years.includes(Number(params.get('period'))) ? Number(params.get('period')) : data.years.at(-1);
   const requestedCategory = key(params.get('budget-category')||'');
@@ -848,8 +913,10 @@ export async function answerPackedBudget(income, question, params) {
   const regions = query && names.length===1 ? names : ['москва','санкт петербург'].filter(id=>data.regions.has(id));
   const requestedBase = Number(params.get('budget-base'));
   const base = data.years.includes(requestedBase) && requestedBase<year ? requestedBase : data.years.findLast(item=>item<year);
-  const result = answerBudget(question,data,{year,category,regions,base,metric:'amount',other:''});
-  return {...result,sources:[...data.sources]};
+  return question=>{
+    const result = answerBudget(question,data,{year,category,regions,base,metric:'amount',other:''});
+    return {...result,sources:[...data.sources]};
+  };
 }
 
 // Budget controls, analysis and atlas from the verified local showcase, mounted in a scoped panel.

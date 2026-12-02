@@ -299,7 +299,7 @@ function appendAnswer(q,html,bind) {
 async function answer(q){if(!q.trim())return;
   const params = new URLSearchParams(location.hash.split('?')[1]);
   if (localBudgetMetadata() && (params.get('dataset')==='regional-budgets' ||
-      (!assistantMaterial && /ндфл|бюджет|доходах субъектов|доходы субъектов|скольких .*?(?:регион|округ).*?(?:доход|структур)|доля .*?налог.*?(?:доход|росси)/.test(norm(q))))) {
+      (!assistantMaterial && /ндфл|бюджет|доходах субъектов|доходы субъектов|скольких .*?(?:регион|округ).*?(?:доход|структур)|доля .*?налог.*?(?:доход|росси)|(?:^| )(?:усн|аусн|псн|есхн|срп|енвд|нпд|ндпи|ндс)(?: |$)|(?:транспортн|земельн)\S* налог/.test(norm(q))))) {
     const form = $('#assistant-form');
     const submit = form.querySelector('button[aria-label="Отправить вопрос"]');
     if (submit.disabled) return;
