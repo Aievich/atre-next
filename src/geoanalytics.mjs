@@ -6,6 +6,7 @@ import {budgetData,budgetLegend,budgetMap,budgetMetrics,budgetPeriods,budgetSour
 import {matchesTaxonomy,taxonomyFields} from './taxonomy.mjs';
 import {demoInvestmentDataset,demoSubscriptionActive,investmentId} from './demo-subscription.mjs';
 import {localBudgetMetadata,mountBudgetIncome} from './budget-platform.mjs';
+import {desktopLayout} from './desktop-layout.mjs';
 
 export const geoRoute = '/geoanalytics';
 const budget = {id:'regional-budgets', title:'Бюджеты регионов', materialTitle:'АТРЭ ГеоЭкономика', access:'open'};
@@ -25,18 +26,31 @@ const datasetKeywords = {
   'polymers-countries-2024':['полимеры','полимеры по странам','мировой рынок полимеров','крупнотоннажные полимеры','производство полимеров'],
   'kz-price-indices':['цены в Казахстане','инфляция','табачные изделия'],
   'ru-cigarettes-2026':['сигареты в России','табачные изделия','выпуск сигарет','ЕМИСС'],
-  'tobacco-countries-h1-2026':['сигареты в России и Казахстане','табачные изделия','Россия и Казахстан']
+  'tobacco-countries-h1-2026':['сигареты в России и Казахстане','табачные изделия','Россия и Казахстан'],
+  'tobacco-market':['табачные изделия','сигареты в России и Казахстане','ЕМИСС','индексы цен в Казахстане','инфляция']
 };
 
+const tobaccoMarket = 'tobacco-market';
+const tobaccoTitle = 'Рынок сигарет · Россия и Казахстан';
 const catalogIds = new Set(['regional-budgets','territories','polymers-countries-2024',
-  'kz-price-indices','ru-cigarettes-2026','tobacco-countries-h1-2026',investmentId]);
+  tobaccoMarket,investmentId]);
+const tobaccoDatasetIds = ['tobacco-countries-h1-2026','ru-cigarettes-2026','kz-price-indices'];
 
 function workspaceDatasets(C, subscribed = false) {
 
   const local = localBudgetMetadata();
   const budgetEntry = local ? {...budget,title:'Доходы бюджетов субъектов РФ',materialTitle:'Форма 0503317',
     coverage:local.years.join(', '),local:true} : budget;
-  return [budgetEntry,...datasets(C),demoInvestmentDataset(subscribed)];
+  const originals = datasets(C);
+  const sources = tobaccoDatasetIds.map(id=>originals.find(dataset=>dataset.id===id)).filter(Boolean);
+  const series = sources.flatMap(dataset=>numericColumns(dataset).map(column=>({
+    value:dataset.id+'|'+column.name, dataset, column,
+    label:column.label+' · '+(dataset.id===tobaccoDatasetIds[0]?'Россия и Казахстан, январь–июнь 2026':
+      dataset.id===tobaccoDatasetIds[1]?'Россия, по месяцам':'Казахстан, август 2026')+' · '+column.unit
+  })));
+  const tobacco = series.length ? [{...sources[0],id:tobaccoMarket,title:tobaccoTitle,
+    coverage:'Выпуск, отгрузка и индексы цен · 2026',series}] : [];
+  return [budgetEntry,...originals,...tobacco,demoInvestmentDataset(subscribed)];
 }
 
 function datasetPeriods(d) {
@@ -52,7 +66,7 @@ export function geoVoiceLayers(C, legacyNames = []) {
   return workspaceDatasets(C,demoSubscriptionActive()).map(d=>{
     const budgetSet = isBudget(d);
 
-    const columns = d.local ? [['amount','Поступления'],['amount','Доходы бюджета'],['share','Доля в доходах территории'],
+    const columns = d.series ? d.series.map(({value,label})=>({name:value,label})) : d.local ? [['amount','Поступления'],['amount','Доходы бюджета'],['share','Доля в доходах территории'],
       ['growth','Прирост к базовому году'],['delta','Изменение к базовому году'],['structure','Структура']].map(([name,label])=>({name,label})) :
       budgetSet ? budgetMetrics.map(([name,label])=>({name,label})) : numericColumns(d);
     const legacyId = d.id==='territories' ? 'cod' : d.id;
@@ -72,7 +86,7 @@ export function geoVoiceLayers(C, legacyNames = []) {
 
 export function geoDatasetSearchEntries(C) {
   return workspaceDatasets(C).filter(item=>catalogIds.has(item.id)).map(item=>{
-    const columns=item.local ? ['Доходы','НДФЛ','Налог на прибыль','Безвозмездные поступления','0503317'] : item.id===budget.id ? budgetMetrics.map(([,label])=>label) : item.columns.map(column=>column.label);
+    const columns=item.local ? ['Доходы','НДФЛ','Налог на прибыль','Безвозмездные поступления','0503317'] : item.id===budget.id ? budgetMetrics.map(([,label])=>label) : item.series?.map(series=>series.label) || item.columns.map(column=>column.label);
     const names=item.id==='territories' ? C.atlas.territories.flatMap(territory=>[territory.name,territory.short]) : [];
     return {
       id:item.id,type:'dataset',title:item.title,
@@ -229,13 +243,15 @@ function budgetExport(d,slice) {
   return {id:d.id,title:d.title,limitations:d.limitations,observations:records};
 }
 
-function renderPanel(host,d,slice,side,params) {
+function renderPanel(host,d,slice,side,params,tobacco) {
   const key = name=>paramKey(side,name);
   const id = name=>`geo-${key(name)}`;
   const periodField = slice.periods.length ? `<label>${slice.label==='base'?'База сравнения':'Период'}
     <select id="${id('period')}" data-geo-key="${key('period')}">${isBudget(d)?'':option('all',slice.label==='base'?'Все базы':'Все периоды',slice.period||'all')}
       ${slice.periods.map(([value,label])=>option(value,label,slice.period)).join('')}</select></label>` : '';
-  const indicator = slice.allColumns.length ? `<label>Показатель<select id="${id('columns')}" data-geo-key="${key('columns')}">
+  const indicator = tobacco ? `<label>Показатель<select id="${id('series')}" data-geo-series="${side}">
+    ${tobacco.options.map(item=>option(item.value,item.label,tobacco.selected)).join('')}</select></label>` :
+    slice.allColumns.length ? `<label>Показатель<select id="${id('columns')}" data-geo-key="${key('columns')}">
     ${slice.columns.length>1?option(slice.columns.map(c=>c.name).join(','),'Выбранные показатели',slice.columns.map(c=>c.name).join(',')):''}
     ${slice.allColumns.map(c=>option(c.name,c.label+(c.unit?' · '+c.unit:''),slice.columns.length===1?slice.columns[0].name:null)).join('')}</select></label>` : '';
   const details = new URLSearchParams({detail:'1'});
@@ -252,10 +268,10 @@ function renderPanel(host,d,slice,side,params) {
   }
   const assistant = new URLSearchParams({material:d.materialId||'',dataset:d.id,columns:slice.columns.map(c=>c.name).join(','),
     filter:slice.filter,period:slice.period,return:location.hash.slice(1)});
-  host.innerHTML = `<header><p class="eyebrow">${e(d.materialTitle)}</p><h2>${e(d.title)}</h2><p class="caption">${e(d.coverage)}</p></header>
-    <div class="geo-fields">${periodField}${indicator}<form data-geo-filter><label>Фильтр строк
+  host.innerHTML = `<header><p class="eyebrow">${e(d.materialTitle)}</p><h2>${e(tobacco?tobaccoTitle:d.title)}</h2><p class="caption">${e(d.coverage)}</p></header>
+    <div class="geo-fields">${tobacco?indicator+periodField:periodField+indicator}<form data-geo-filter><label>Фильтр строк
       <input id="${id('filter')}" type="search" value="${e(slice.filter)}" placeholder="Территория или категория"></label><button type="submit" class="button secondary">Применить</button></form></div>
-    ${!isBudget(d)&&slice.allColumns.length>1?`<details class="geo-columns"${slice.columns.length>1?' open':''}><summary>Несколько показателей</summary>
+    ${!tobacco&&!isBudget(d)&&slice.allColumns.length>1?`<details class="geo-columns"${slice.columns.length>1?' open':''}><summary>Несколько показателей</summary>
       <div>${slice.allColumns.map(c=>`<label><input type="checkbox" id="${id('metric-'+e(c.name))}" data-geo-column value="${e(c.name)}"${slice.columns.some(x=>x.name===c.name)?' checked':''}> ${e(c.label)}</label>`).join('')}</div></details>`:''}
     ${slice.visible?`<p class="caption">Территорий в срезе: ${slice.visible.length}. <button type="button" class="text-button" data-geo-clear-regions>Показать все</button></p>`:''}
     <div class="geo-view-tabs" role="group" aria-label="Представление: ${e(d.title)}">${slice.supported.map(([view,label])=>
@@ -276,7 +292,7 @@ function renderPanel(host,d,slice,side,params) {
     </footer>`;
 }
 
-export function geoanalyticsPage(C,G,params,main,focusId) {
+export function geoanalyticsPage(C,G,params,main,focusId,signal) {
   const allItems = workspaceDatasets(C,demoSubscriptionActive()).map(item=>({...item,access:item.access||'open'}));
   const items = allItems.filter(item=>catalogIds.has(item.id));
   const investment = items.find(item=>item.id===investmentId);
@@ -286,6 +302,7 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
   const requested = canonicalDataset(params.get('dataset'));
   const retained = id => !catalogIds.has(id) && allItems.find(d=>d.id===id&&(!access||d.access===access)&&matchesTaxonomy(C,d,scope));
   const first = available.find(d=>d.id===requested) || retained(requested) || available[0];
+  const firstInCatalog = tobaccoDatasetIds.includes(first?.id) ? tobaccoMarket : first?.id;
   if (first && first.id!==params.get('dataset') && (first.local || requested || scope.sector || scope.topic || access)) {
     params = new URLSearchParams(params);
     params.set('dataset',first.id);
@@ -294,11 +311,13 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
     }
     history.replaceState(null,'','#'+geoRoute+'?'+params);
   }
-  const peers = available.filter(d=>isOpen(d)&&d.id!==first?.id);
+  const peers = available.filter(d=>isOpen(d)&&d.id!==firstInCatalog);
   const beside = canonicalDataset(params.get('beside'));
   const retainedPeer = beside!==first?.id && retained(beside);
   if (retainedPeer && isOpen(retainedPeer)) peers.push(retainedPeer);
   const second = isOpen(first||{}) ? peers.find(d=>d.id===beside) : null;
+  const catalogWasOpen = main.querySelector('.geo-desktop-catalog[open]');
+  const comparisonWasOpen = main.querySelector('.geo-desktop-comparison[open]');
   const navigate = next => { location.hash = geoRoute+(next.size?'?'+next:''); };
   const liveParams = () => new URLSearchParams(location.hash.split('?')[1]);
   const update = (key,value) => {
@@ -308,13 +327,13 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
     navigate(next);
   };
   main.innerHTML = `<div class="container geoanalytics">
-    <header class="page-heading"><div><h1>Аналитическая платформа</h1><p class="lead">Сравнивайте данные из исследований АТРЭ и других источников на картах, графиках и в таблицах.</p><a class="button secondary" href="#/geoanalytics-preview?${e(new URLSearchParams({return:geoRoute+(params.size?'?'+params:'')}))}">Открыть пробную версию ↗</a></div></header>
+    <header class="page-heading"><div><h1>Аналитическая платформа</h1><p class="lead">Сравнивайте данные из исследований АТРЭ и других источников на картах, графиках и в таблицах.</p></div></header>
     <div class="geo-layout">
       <aside class="geo-catalog" aria-label="Каталог наборов данных"><h2>Наборы данных</h2>
         <div class="geo-filters"><label>Доступ<select id="geo-access" data-geo-scope="access">
           ${[['','Все наборы'],['open','Открытые'],['paid','Платные']].map(([id,label])=>option(id,label,access)).join('')}</select></label>
           ${taxonomyFields(C,params,items)}</div>
-        <div class="geo-catalog-list">${available.map(d=>datasetCard(d,d===first)).join('')||'<p class="caption">По выбранным фильтрам наборов нет.</p>'}</div>
+        <div class="geo-catalog-list">${available.map(d=>datasetCard(d,d.id===firstInCatalog)).join('')||'<p class="caption">По выбранным фильтрам наборов нет.</p>'}</div>
       </aside>
       <div class="geo-workspace">
         ${first&&isOpen(first)&&peers.length?`<div class="geo-compare"><label>Сравнить с набором
@@ -331,6 +350,20 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
   const content = main.querySelector('.geoanalytics');
   content.querySelector('[data-taxonomy="sector"]').id = 'geo-sector';
   content.querySelector('[data-taxonomy="topic"]').id = 'geo-topic';
+  desktopLayout(content, signal, ({move,insert}) => {
+    const layout = content.querySelector('.geo-layout');
+    const actions = insert(content,'<div class="geo-desktop-actions"></div>',layout);
+    const catalog = insert(actions,'<details class="geo-desktop-catalog"><summary>Наборы данных и фильтры</summary></details>');
+    move(content.querySelector('.geo-catalog'),catalog);
+    catalog.open = !first || Boolean(catalogWasOpen) || ['geo-access','geo-sector','geo-topic'].includes(focusId);
+    const peer = layout.querySelector('.geo-compare');
+    if (peer) {
+      const comparison = insert(actions,'<details class="geo-desktop-comparison"><summary>Сравнение наборов</summary></details>');
+      move(peer,comparison);
+      comparison.open = Boolean(comparisonWasOpen) || focusId==='geo-beside';
+      if (second) comparison.querySelector('summary').textContent += ' · '+second.title;
+    }
+  });
   const restoreFocus = () => {
     if (focusId && (document.activeElement===document.body||document.activeElement===main)) {
       content.querySelector('#'+CSS.escape(focusId))?.focus({preventScroll:true});
@@ -349,11 +382,19 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
       set(next,'beside',control.value);
       for (const field of [...fields,'budget-map','budget-level','budget-base','budget-category','budget-question']) next.delete(paramKey(1,field));
       navigate(next);
+    } else if (control.dataset.geoSeries!==undefined) {
+      const side = Number(control.dataset.geoSeries);
+      const next = liveParams();
+      next.set(side?'beside':'dataset',tobaccoMarket);
+      next.set(paramKey(side,'columns'),control.value);
+      for (const field of ['period','filter']) next.delete(paramKey(side,field));
+      navigate(next);
     } else if (control.dataset.geoKey) update(control.dataset.geoKey,control.value);
   });
   content.addEventListener('click',event=>{
     const control = event.target.closest('[data-geo-dataset]');
-    if (!control || control.dataset.geoDataset===first?.id) return;
+    if (!control || control.dataset.geoDataset===firstInCatalog) return;
+    control.closest('.geo-desktop-catalog')?.removeAttribute('open');
     const next = liveParams();
     next.set('dataset',control.dataset.geoDataset);
     for (const field of [...fields,'regions','compare','focus','budgetRegion','budget-level','budget-map','budget-base','budget-category','budget-question']) next.delete(field);
@@ -380,6 +421,21 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
       return;
     }
     let data = item;
+    let sliceParams = params;
+    let tobacco;
+    const options = items.find(dataset=>dataset.id===tobaccoMarket)?.series;
+    if (options && (item.id===tobaccoMarket || tobaccoDatasetIds.includes(item.id))) {
+      const columnKey = paramKey(side,'columns');
+      const legacyColumns = params.get(columnKey);
+      const selected = item.id===tobaccoMarket ?
+        options.find(option=>option.value===legacyColumns) || options[0] :
+        options.find(option=>option.dataset.id===item.id && option.column.name===legacyColumns?.split(',')[0]) ||
+        options.find(option=>option.dataset.id===item.id);
+      data = selected.dataset;
+      sliceParams = new URLSearchParams(params);
+      if (item.id===tobaccoMarket || !legacyColumns) sliceParams.set(columnKey,selected.column.name);
+      tobacco = {options,selected:selected.value};
+    }
     if (isBudget(item)) {
       const period = params.get(paramKey(side,'period'));
       const year = Object.hasOwn(budgetPeriods,period)?period:'2025';
@@ -391,8 +447,8 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
       }
       if (!host.isConnected) return;
     }
-    const slice = workspaceSlice(data,params,side,C.atlas.territories);
-    renderPanel(host,data,slice,side,params);
+    const slice = workspaceSlice(data,sliceParams,side,C.atlas.territories);
+    renderPanel(host,data,slice,side,params,tobacco);
     restoreFocus();
     const visual = host.querySelector('[data-geo-visual]');
     host.querySelector('[data-geo-filter]').addEventListener('submit',event=>{

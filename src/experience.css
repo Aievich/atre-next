@@ -3,3 +3,16 @@
 @media(max-width:1300px){.atlas-workspace{grid-template-columns:195px minmax(0,1fr) 280px;gap:14px}.comparison-panel{padding:19px}.atlas-canvas{padding:22px}.atlas-canvas-title h2{font-size:26px}.task-card{padding:20px}.task-card h3{font-size:21px}}
 @media(max-width:1050px){.atlas-workspace{grid-template-columns:210px minmax(0,1fr)}.comparison-panel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:15px 35px}.comparison-panel>.eyebrow,.comparison-panel>.panel-actions{grid-column:1/-1}.territory-focus{grid-row:span 3}.brief-body{grid-template-columns:1fr 1fr;gap:25px}.brief-metrics article{padding:18px}.brief-metrics article>strong{font-size:25px}.task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.task-section{padding-top:45px}.task-grid{grid-template-columns:1fr}.task-card>span{margin-bottom:15px}.research-brief{padding:20px;margin-top:20px}.brief-head{flex-direction:column;gap:15px}.brief-head h2{font-size:25px}.brief-body{grid-template-columns:1fr}.brief-body aside{border-left:0;border-top:1px solid #c9dada;padding:22px 0 0}.brief-metrics{grid-template-columns:1fr}.brief-metrics article>p{min-height:0}.atlas.container{padding:0 20px}.atlas-workspace{grid-template-columns:1fr}.atlas-side{position:static}.comparison-panel{display:block;grid-column:auto}.assistant-context select{width:100%;min-width:0}.practice-list>a{grid-template-columns:25px 1fr 20px;gap:10px}.practice-list h3{font-size:19px}}
+.desktop-layout:has(.assistant-settings) .page-heading { padding-top: 24px; padding-bottom: 12px; }
+.desktop-layout:has(.assistant-settings) .page-heading h1 { font-size: 36px; }
+.desktop-layout:has(.assistant-settings) .ask-modes { margin-bottom: 12px; }
+.desktop-layout:has(.assistant-settings) .assistant-workspace { display: block; }
+.desktop-layout:has(.assistant-settings) .chat { padding: 18px 22px; }
+.desktop-layout:has(.assistant-settings) #assistant-form { margin: 0; padding: 0; border: 0; }
+.desktop-layout:has(.assistant-settings) .chat-welcome { display: none; }
+.assistant-active-source, .desktop-layout .assistant-dataset-context { margin: 0 0 10px; font-size: 14px; }
+.desktop-layout .assistant-dataset-context p { margin: 4px 0; }
+.assistant-examples { display: flex; flex-wrap: wrap; margin-top: 10px; }
+.assistant-settings { margin: 4px 0 14px; }
+.assistant-settings summary { cursor: pointer; font-weight: 600; }
+.assistant-settings .assistant-context { margin: 12px 0 0; padding-bottom: 12px; }

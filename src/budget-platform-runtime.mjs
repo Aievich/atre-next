@@ -1,4 +1,5 @@
 import {createSpeechSession} from './voice-commands.mjs';
+import {desktopLayout} from './desktop-layout.mjs';
 
 // Budget controls, analysis and atlas from the verified local showcase, mounted in a scoped panel.
 export function initializeBudgetPanel(host, scope, payload, params, signal) {
@@ -256,7 +257,7 @@ function budgetTrend(data, ids, kinds, years, title = 'Динамика пост
   const lines = rows.length<=2 ? rows.map(row=>label(row)+': '+(row.delta===null?
     'изменение не рассчитано' : direction(row.delta)+' · '+signedAnswer(row.delta,'млрд ₽')+' · '+
     (row.growth===null?'темп недоступен при неположительной базе':signedAnswer(row.growth,'%')))+'.') : [];
-  return {text:title,table:answerTable(
+  return {text:title, periodLabel:years.map(year=>period(data,year)).join(' → '), table:answerTable(
     ['Территория','Вид дохода',...years.map(y=>period(data,y)+', млрд ₽'),
       ...(years.length>1?['Изменение, млрд ₽','Изменение, %','Итог']:[])],
     rows.map(row=>[data.regions.get(row.id),data.categories.get(row.kind),...row.amounts.map(value=>answerNumber(value)),
@@ -713,6 +714,67 @@ async function importBudget(file) {
 }
 
 const $ = id => scope.getElementById(id);
+const panelMain = scope.querySelector('main');
+const loadBox = scope.querySelector('.load-box');
+loadBox.hidden = !host.staffImport;
+panelMain.classList.toggle('staff-budget-import', host.staffImport);
+scope.querySelector('.import-help').hidden = !host.staffImport;
+desktopLayout(panelMain, signal, ({insert,move}) => {
+  const budgetView = $('budget-view');
+  const extras = insert(budgetView,'<details class="budget-extra"><summary>Дополнительные фильтры</summary></details>', $('compare'));
+  for (const selector of ['.catalog-controls','.budget-row-filter','.dataset-line','#income-tools']) {
+    move(scope.querySelector(selector),extras);
+  }
+  if (host.staffImport) move(scope.querySelector('.import-help'),loadBox);
+  move($('kpis'),budgetView,extras);
+  const toolbar = insert(budgetView,'<div class="budget-map-toolbar"></div>',$('atlas-home'));
+  move(scope.querySelector('.version-switch'),toolbar);
+  move(scope.querySelector('.budget-panel-links'),toolbar);
+  insert(toolbar,`<button type="button" class="budget-map-toggle">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13m6-10v13"/></svg>
+  </button>`,toolbar.firstChild);
+  const toggle = toolbar.querySelector('.budget-map-toggle');
+  toggle.onclick = () => scope.querySelector('[data-version-choice][aria-pressed="false"]').click();
+  labelMapToggle();
+  const tools = $('compare').querySelector('.compare-tools');
+  move($('selection'),$('compare'),tools);
+  move($('extra-series'),tools);
+  const sortControls = [
+    {select:$('rank-sort'), parent:scope.querySelector('.ranking .section-top')},
+    {select:$('test-atlas-sort'), parent:scope.querySelector('#atlas-test .atlas-filter-group')}
+  ];
+  for (const control of sortControls) {
+    control.button = insert(control.parent,`<button class="rank-sort-toggle" type="button">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h8M5 9h6m-6 4h4m-4 4h2"/><path class="rank-sort-arrow" d="M17 5v14m-4-4 4 4 4-4"/></svg>
+    </button>`,control.parent.querySelector('#test-atlas-list'));
+    const refresh = () => {
+      const {select,button} = control;
+      const ascending = select.value==='asc';
+      button.dataset.direction = select.value;
+      button.title = ascending ?
+        'Сейчас по возрастанию. Переключить на убывание' :
+        'Сейчас по убыванию. Переключить на возрастание';
+      button.setAttribute('aria-label',button.title);
+    };
+    control.refresh = refresh;
+    refresh();
+    control.button.onclick = () => {
+      const next = control.select.value==='asc'?'desc':'asc';
+      for (const item of sortControls) {
+        item.select.value = next;
+        item.refresh();
+        item.select.dispatchEvent(new Event('change'));
+      }
+    };
+  }
+});
+function labelMapToggle() {
+  const toggle = scope.querySelector('.budget-map-toggle');
+  if (!toggle) return;
+  const next = scope.querySelector('[data-version-choice][aria-pressed="false"]').textContent;
+  toggle.title = 'Вариант визуализации: '+next;
+  toggle.setAttribute('aria-label',toggle.title);
+}
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]);
 const option = (value, text) => `<option value="${escape(value)}">${escape(text)}</option>`;
@@ -761,6 +823,11 @@ function prepareBudgetExtension(rows, file, selectedBudget) {
     const id = resolve(row);
     if (!id || (id !== key(total) && !/^\d{23}$/.test(id))) {
       throw new Error(`Укажите точное название или 23-значный код для статьи «${row?.category ?? ''}».`);
+    }
+    const known = categoryMeta.get(id);
+    if (known && row.category && key(row.category)!==key(known.label) &&
+      labels.get(key(row.category))!==id && !(id===key(total) && totalKeys.has(key(row.category)))) {
+      throw new Error(`Название статьи «${row.category}» не соответствует коду ${row.code}.`);
     }
     if (!categoryMeta.has(id)) {
       const previous = metadata.get(id) || budgetAdditions.get(index)?.metadata.get(id);
@@ -1463,6 +1530,9 @@ function renderTable() {
 
 function renderAssistant() {
   $('answer').hidden = true;
+  const comparison = ['delta','growth'].includes(view.metric) && view.base ? ' · база '+period(data,view.base) : '';
+  $('budget-question-context').textContent = 'Текущий срез · '+period(data,view.year)+' · '+
+    data.categories.get(view.category)+' · '+(measures[view.metric]?.[0] || 'Структура')+comparison;
 }
 function renderSource() {
   const source = [...data.sources].filter(Boolean);
@@ -1563,45 +1633,30 @@ $('export').addEventListener('click', () => {
   ]);
 });
 $('template').addEventListener('click', () => csv('budget-import-example.csv', [
-  ['Регион', 'Год', 'Вид дохода', 'Сумма', 'Единица', 'Месяцев', 'Источник'],
-  ...(income ? income.budgets[0][1].filter(([territory,,category])=>
-    ['москва','санкт петербург'].includes(regionKey(income.territories[territory].name)) &&
-    income.categories[category].id === key(total)).map(([territory,year,,value])=>
-    [income.territories[territory].name,year,total,value,'руб.',12,'Форма 0503317']) : [])
+  ['Регион', 'Год', 'Вид дохода', 'Сумма', 'Единица', 'Месяцев', 'Источник', 'Вид бюджета', 'Код дохода', 'Код родительской статьи']
 ]));
 $('file').addEventListener('change', async event => {
   const file = event.target.files[0];
-  if (!file) return;
+  if (!host.staffImport || !file) return;
   const request = ++importVersion;
   const selectedBudget = $('dataset-picker').value === 'income' ? Number($('budget-picker').value) : null;
-  $('dataset').textContent = 'Читаем ' + file.name + '…';
+  $('catalog-status').textContent = 'Проверяем совместимость файла «' + file.name + '»…';
   try {
     const rows = await importBudget(file);
-    if (request !== importVersion) return;
+    if (signal.aborted || request !== importVersion) return;
     const addition = prepareBudgetExtension(rows, file.name, selectedBudget);
-    if (addition) {
-      const merged = await saveBudgetExtension(addition);
-      budgetAdditions.set(addition.index, merged);
-      updateBudgetTitle();
-      if (request !== importVersion) return;
-      $('dataset-picker').value = 'income';
-      $('budget-picker').value = String(addition.index);
-      switchDataset(Math.max(...addition.periods.keys()));
-      $('dataset').insertAdjacentHTML('beforeend', `<div>Загруженные годы: ${[...addition.periods.keys()].sort().join(', ')}.${
-        budgetStorage ? '' : ' Браузер не предоставил хранилище. Данные доступны до закрытия страницы.'}</div>`);
-    } else {
-      load(rows, file.name);
-      $('dataset-picker').value = 'import';
-      showPane(true);
-    }
+    if (!addition) throw new Error('Файл несовместим с выбранным бюджетным набором. Проверьте территории, названия статей и коды.');
+    if (!budgetStorage) throw new Error('Браузер не предоставил хранилище для добавления периодов.');
+    const merged = await saveBudgetExtension(addition);
+    if (signal.aborted || request !== importVersion) return;
+    budgetAdditions.set(addition.index, merged);
+    updateBudgetTitle();
+    $('dataset-picker').value = 'income';
+    $('budget-picker').value = String(addition.index);
+    switchDataset(Math.max(...addition.periods.keys()));
+    $('catalog-status').textContent = 'К бюджетному набору подключены периоды: '+[...addition.periods.keys()].sort().join(', ')+'.';
   } catch (error) {
-    if (request !== importVersion) return;
-    if (!data || $('budget-view').hidden) {
-      $('catalog-status').textContent = error.message;
-      return;
-    }
-    draw();
-    $('dataset').insertAdjacentHTML('beforeend', `<div class="error">${escape(error.message)} Активный набор сохранён.</div>`);
+    if (!signal.aborted && request === importVersion) $('catalog-status').textContent = error.message+' Активный набор сохранён.';
   } finally {
     if (request === importVersion) event.target.value = '';
   }
@@ -1662,12 +1717,15 @@ $('ask').addEventListener('submit', event => {
   event.preventDefault();
   const result = answerBudget($('question').value, data, view);
 
+  const periodLabel = result.periodLabel ? '<span class="answer-period">'+escape(result.periodLabel)+' · </span>' : '';
+  const conclusion = result.conclusion ? '<p class="answer-conclusion"><strong>Вывод.</strong> '+periodLabel+escape(result.conclusion)+'</p>' : '';
   $('answer').innerHTML = '<strong>'+escape(result.text)+'</strong>'+
+    (panelMain.classList.contains('desktop-layout')?conclusion:'')+
     (result.lines?.length?'<ul>'+result.lines.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':'')+
     (result.table?.rows.length?renderAnswerTable(result.table):'')+
     (result.note?'<p class="muted">'+escape(result.note)+'</p>':'')+
     (result.reference?.rows.length?renderAnswerTable(result.reference)+'<p class="muted">'+escape(result.referenceNote)+'</p>':'')+
-    (result.conclusion?'<p class="answer-conclusion"><strong>Вывод.</strong> '+escape(result.conclusion)+'</p>':'');
+    (panelMain.classList.contains('desktop-layout')?'':conclusion);
 
   const tables = [result.table,result.reference].filter(model=>model?.rows.length);
   $('answer').querySelectorAll('.answer-table').forEach((container,index)=>bindAnswerTableSort(container,tables[index]));
@@ -1768,7 +1826,7 @@ if (income) {
       updateBudgetTitle();
       switchDataset();
     }
-  }).finally(() => { picker.disabled = $('file').disabled = false; });
+  }).finally(() => { picker.disabled = false; $('file').disabled = !host.staffImport; });
 }
 
 function sortTerritoryRanking(rows,direction) {
@@ -2004,6 +2062,7 @@ const testAtlas = (() => {
     state.enabled=button.dataset.versionChoice==='atlas';
     scope.querySelector('main').dataset.showcaseVersion=button.dataset.versionChoice;
     for (const choice of scope.querySelectorAll('[data-version-choice]')) choice.setAttribute('aria-pressed',String(choice===button));
+    labelMapToggle();
     paint();
   };
   for (const button of root.querySelectorAll('[data-test-mode]')) button.onclick=()=>{
@@ -2165,6 +2224,9 @@ const testAtlas = (() => {
     const target=$(button.dataset.budgetJump);
     if (target.tagName==='DETAILS') target.open=true;
     target.scrollIntoView({block:'start'});
+    if (button.dataset.budgetJump==='assistant' && panelMain.classList.contains('desktop-layout')) {
+      $('question').focus({preventScroll:true});
+    }
   });
   signal.addEventListener('abort',()=>{questionSpeech?.stop();budgetStorage?.close();},{once:true});
   return ready.then(applyRoute);

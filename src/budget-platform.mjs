@@ -17,6 +17,7 @@ export async function detectBudgetPlatform() {
   }
 }
 export const localBudgetMetadata = () => metadata;
+export const budgetImportAvailable = () => budgetSource === serverBudget;
 const resource = async (url, kind) => {
   const response = await fetch(new URL(url,import.meta.url));
   if (!response.ok) throw Error('Не удалось загрузить региональные доходы.');
@@ -56,7 +57,7 @@ class BudgetIncomePanel extends (globalThis.HTMLElement ?? class {}) {
 }
 
 if (globalThis.customElements && !customElements.get('budget-income-panel')) customElements.define('budget-income-panel',BudgetIncomePanel);
-export function mountBudgetIncome(host, params, side) {
+export function mountBudgetIncome(host, params, side, staffImport = false) {
   const panel=document.createElement('budget-income-panel');
   const settings = new URLSearchParams();
   for (const key of ['period','columns','filter','view','budget-level','budget-category','budget-map','budget-base','budget-question']) {
@@ -65,5 +66,6 @@ export function mountBudgetIncome(host, params, side) {
   }
   panel.params=settings;
   panel.side=side;
+  panel.staffImport=staffImport && budgetImportAvailable();
   host.replaceChildren(panel);
 }

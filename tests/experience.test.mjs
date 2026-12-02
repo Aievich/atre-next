@@ -57,9 +57,11 @@ test('the home hero shares one showcase for maps and nine illustrated practice s
 
 test('typed and spoken keyword queries return direct links to the same datasets',()=>{
  const entries=geoDatasetSearchEntries(C);
- assert.deepEqual(entries.map(entry=>entry.id),['regional-budgets','territories','kz-price-indices',
-  'ru-cigarettes-2026','polymers-countries-2024','tobacco-countries-h1-2026','investment-preview']);
+ assert.deepEqual(entries.map(entry=>entry.id),['regional-budgets','territories','polymers-countries-2024',
+  'tobacco-market','investment-preview']);
  assert.equal(new Set(entries.map(entry=>entry.href)).size,entries.length);
+ const tobacco = entries.find(entry=>entry.id==='tobacco-market');
+ assert.match(tobacco.summary,/январь–июнь 2026.*Россия, по месяцам.*Казахстан, август 2026 · %/);
  const index=[...buildSearchIndex(C,news.items),...entries];
  const result=search(index,'потребление электроэнергии')[0];
  assert.equal(result.type,'dataset');

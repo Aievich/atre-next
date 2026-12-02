@@ -9,11 +9,11 @@
   <div class="budget-panel-links">
     <button class="link" type="button" data-budget-jump="compare">Сравнение территорий</button>
     <button class="link" type="button" data-budget-jump="table-panel">Таблица</button>
-    <button class="link" type="button" data-budget-jump="assistant">Помощник</button>
+    <button class="link budget-ask" type="button" data-budget-jump="assistant"><span>Помощник</span><span>Спросить по этому срезу</span></button>
   </div></div>
-        <div class="load-box">
-          <label class="button peach" for="file" tabindex="0">↑ Загрузить данные</label>
-          <input class="visually-hidden" id="file" type="file" accept=".xlsx,.csv,.tsv,.json" tabindex="-1">
+        <div class="load-box" hidden>
+          <label class="button peach" for="file" tabindex="0">↑ Импорт набора данных</label>
+          <input class="visually-hidden" id="file" type="file" accept=".xlsx,.csv,.tsv,.json" tabindex="-1" disabled>
           <p>Excel, CSV или JSON</p>
           <button id="template" class="link" type="button">Скачать шаблон CSV</button>
         </div>
@@ -135,6 +135,7 @@
       </details>
       <section class="assistant" id="assistant">
         <div class="assistant-head"><div><h2>Спросить о доходах</h2><p>Помощник рассчитывает ответы по текущему набору и фильтрам. При желании укажите свой год, территорию или вид дохода.</p></div></div>
+        <p id="budget-question-context"></p>
         <form id="ask"><label class="visually-hidden" for="question">Вопрос о бюджетных доходах</label><input id="question" type="search" placeholder="Например, где больше всего поступлений?" required maxlength="600"><button id="question-voice" class="question-voice" type="button" aria-label="Голосовой ввод" title="Голосовой ввод" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button><button class="button peach" type="submit">Спросить ↗</button></form>
         <p id="question-voice-status" role="status"></p>
         <div id="answer" aria-live="polite" hidden></div>

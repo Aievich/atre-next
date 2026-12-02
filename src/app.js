@@ -10,8 +10,8 @@ import {mediaPage,aboutPage,teamPage,partnersPage,consultingRequestPage} from '.
 import {agencyProjects,projectHref,projectsPage,projectPage,directionsPage,expertisePage} from './agency-expertise.mjs';
 import {renderRegionalBudgets} from './regional-budgets.mjs';
 import {geoanalyticsPage,geoRoute,workspaceParams,geoDatasetSearchEntries,geoVoiceLayers} from './geoanalytics.mjs';
-import {geoPreviewPage} from './geo-preview.mjs';
-import {detectBudgetPlatform,localBudgetMetadata} from './budget-platform.mjs';
+import {budgetImportAvailable,detectBudgetPlatform,localBudgetMetadata,mountBudgetIncome} from './budget-platform.mjs';
+import {desktopLayout} from './desktop-layout.mjs';
 const $=s=>document.querySelector(s), main=$('#main');
 const C=await fetch('/data/source-corpus.json').then(r=>r.json());
 const news=await fetch('/data/news.json').then(r=>r.json());
@@ -217,7 +217,7 @@ function searchPage(params) {
 }
 function highlight(text,q){let s=e(text);if(q.trim().length>1){const pattern=e(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[,\.]/g,'[,.]');try{s=s.replace(new RegExp(pattern,'gi'),'<mark>$&</mark>')}catch{}}return s}
 let teamQuestion = '';
-function askAtre(params, legacyRequest) {
+function askAtre(params, legacyRequest, signal) {
   const team = legacyRequest || params.get('mode')==='team';
   const context = new URLSearchParams(params);
   context.delete('mode');
@@ -247,6 +247,36 @@ function askAtre(params, legacyRequest) {
     teamQuestion = [question,reference].filter(Boolean).join('\n\n');
     location.hash = address(teamParams);
   };
+  const page = main.querySelector('.container');
+  desktopLayout(page,signal,({move,insert})=>{
+    const workspace = $('.assistant-workspace');
+    const chatPanel = $('.chat');
+    const form = $('#assistant-form');
+    const settings = insert(chatPanel,'<details class="assistant-settings"><summary>Настроить запрос</summary></details>',$('#messages'));
+    move($('.assistant-context'),settings);
+    move($('.assistant-side'),settings);
+    move(form,chatPanel,settings);
+    const datasetContext = $('.assistant-dataset-context');
+    const material = materials.find(item=>item.id===assistantMaterial);
+    if (datasetContext) move(datasetContext,chatPanel,form);
+    else if (material) {
+      const source = insert(chatPanel,'<p class="assistant-active-source"></p>',form);
+      source.textContent = 'Источник · '+(material.shortTitle || material.title);
+    }
+    const examples = insert(chatPanel,'<div class="assistant-examples" role="group" aria-label="Примеры вопросов"></div>',settings);
+    const questions = datasetContext ? ['Обзор выбранного набора данных','Каков минимум в этом срезе?','Каков максимум в этом срезе?'] :
+      material ? ['Какие источники использованы?','Какие показатели есть в материале?','Каковы ограничения данных?'] :
+      ['Что такое ЦОД?','Сравни Сибирь и Москву по потреблению электроэнергии','Можно ли вычислить дефицит мощности?'];
+    for (const question of questions) {
+      const button = insert(examples,'<button type="button" class="chip"></button>');
+      button.textContent = question;
+      button.onclick = () => {
+        const field = $('#assistant-question');
+        field.value = question;
+        field.focus();
+      };
+    }
+  });
 }
 function assistant(params){const next=materials.some(m=>m.id===params.get('material'))?params.get('material'):'';if(next!==assistantMaterial)chat=[];assistantMaterial=next;returnAtlas=safeReturn(params.get('return'));main.innerHTML=`<div class="container">${heading('','Спросить АТРЭ','Сравнения, расчёты и фрагменты источников из опубликованных материалов.')}<div class="assistant-context"><label for="assistant-scope">Искать в материале</label><select id="assistant-scope"><option value="">Весь опубликованный корпус</option>${materials.map(m=>`<option value="${m.id}" ${assistantMaterial===m.id?'selected':''}>${e(m.shortTitle||m.title)}</option>`).join('')}</select>${returnAtlas?a('#'+returnAtlas,'← К выбранному сравнению','back-context'):''}</div><div class="assistant-workspace"><aside class="assistant-side"><p class="eyebrow">РЕДАКТОР ЗАПРОСА</p><label for="query-template">Шаблон<select id="query-template"><option value="">Свободная форма</option><option value="Найди [показатель] за [период]. Покажи источник.">Найти показатель</option><option value="Сравни [объекты] по [показателю] за [период].">Сравнить объекты</option><option value="Покажи определение [показателя] и его ограничения.">Уточнить определение</option><option value="Сделай краткий обзор выбранного набора данных.">Обзор выбранного набора</option></select></label><p class="caption">Шаблон вставляется в поле. Замените текст в квадратных скобках и отредактируйте запрос перед отправкой.</p><div class="note small"><strong>Работа по подтверждённому корпусу</strong><p>Без внешней языковой модели. Помощник ищет фрагменты, сравнивает поддерживаемые показатели и показывает основание. Произвольные сведения не генерирует.</p></div>${a('#/sources','О корпусе и ограничениях ↗')}</aside><div class="chat"><div id="messages">${chat.length?chat.map(renderMessage).join(''):'<div class="chat-welcome"><span>✳</span><h2>От вопроса — к числу<br>и его источнику.</h2><p>Выберите шаблон слева или напишите свой вопрос. Если материала недостаточно, я укажу границы ответа.</p></div>'}</div><form id="assistant-form"><textarea id="assistant-question" aria-label="Ваш вопрос" placeholder="Напишите вопрос или отредактируйте шаблон" rows="3"></textarea>${voiceButton('assistant','Задать вопрос голосом')}<button class="button dark" aria-label="Отправить вопрос">↗</button></form><small class="chat-caption">Ответы опираются на сохранённые публикации. Проверяйте период и ограничения.</small></div></div></div>`;$('#query-template').addEventListener('change',ev=>{$('#assistant-question').value=ev.target.value;$('#assistant-question').focus()});if(params.has('dataset')){const ds=sliceState(C,params);$('.assistant-context').insertAdjacentHTML('beforeend','<div class="assistant-dataset-context"><strong>Выбранный набор: '+e(ds.d.title)+'</strong><p>Помощник может описать минимум и максимум выбранных показателей. Фильтр строк сохранён.</p><a href="#/geoanalytics?view=table&'+e(params.toString())+'">← На аналитическую платформу</a></div>');}$('#assistant-scope').addEventListener('change',()=>{const p=new URLSearchParams(location.hash.split('?')[1]);p.delete('question');p.delete('dataset');p.delete('columns');p.delete('filter');p.delete('beside');if($('#assistant-scope').value)p.set('material',$('#assistant-scope').value);if(returnAtlas)p.set('return',returnAtlas);location.hash='/assistant?'+p});$('#assistant-form').addEventListener('submit',ev=>{ev.preventDefault();answer($('#assistant-question').value)});if(params.get('question')){const q=params.get('question');const p=new URLSearchParams(params);p.delete('question');history.replaceState(null,'','#/assistant?'+p);answer(q)}}
 function renderMessage(m){return `<div class="message ${m.role}">${m.role==='user'?`<p>${e(m.text)}</p>`:`<p class="eyebrow">АТРЭ · ОСНОВАНИЕ ОТВЕТА</p>${m.html}`}</div>`}
@@ -278,7 +308,10 @@ function newsPage(parts) {
 }
 function notFound(){main.innerHTML=`<div class="container">${heading('СТРАНИЦА НЕ НАЙДЕНА','Продолжим исследование?','Выберите материал в каталоге или воспользуйтесь поиском.')}${a('#/search','Открыть поиск','button dark')}</div>`}
 let lastSection;
+let desktopSession;
 function route() {
+  desktopSession?.abort();
+  desktopSession = new AbortController();
   stopHero();
   stopPageCarousels();
   stopPageCarousels=()=>{};
@@ -286,6 +319,10 @@ function route() {
   const [path,query]=raw.split('?');
   let params=new URLSearchParams(query);
   const parts=path.split('/').filter(Boolean);
+  if (path==='/geoanalytics-preview') {
+    location.replace('#'+(safeReturn(params.get('return')) || geoRoute));
+    return;
+  }
   if (path==='/projects') {
     const id=params.get('open');
     params.delete('open');
@@ -311,12 +348,12 @@ function route() {
   const section=workspace?'geoanalytics':parts[0];
   const focusId=workspace && main.contains(document.activeElement) ? document.activeElement.id : '';
   $('#source-dialog').close();
-  shell(detail||section==='geoanalytics-preview'?'geoanalytics':section||'home');
+  shell(detail?'geoanalytics':section||'home');
   if (!(workspace&&lastSection===section) && !(detail&&previousAtlasView)) window.scrollTo(0,0);
   lastSection=section;
   const titles={studies:'Исследования',atlas:'Аналитическая платформа',geoanalytics:'Аналитическая платформа',client:'Клиентам',
     assistant:'Помощник',employee:'Сотрудникам',search:'Поиск',projects:'Проекты',topics:'Консалтинг',
-    news:'Новости',about:'Об АТРЭ',media:'Для СМИ',request:'Обращение в АТРЭ','geoanalytics-preview':'Пробная версия аналитической платформы'};
+    news:'Новости',about:'Об АТРЭ',media:'Для СМИ',request:'Обращение в АТРЭ'};
   const aboutTitles={team:'Команда',projects:'Проектный опыт',partners:'Клиенты и партнёры'};
   const title=section==='about' ? aboutTitles[parts[1]]||titles.about : titles[section];
   document.title=(section?(title||'Исследование')+' · ':'')+'АТРЭ';
@@ -338,8 +375,7 @@ function route() {
       break;
     }
     case 'study':study(parts[1]);break;
-    case 'geoanalytics':geoanalyticsPage(C,G,params,main,focusId);break;
-    case 'geoanalytics-preview':geoPreviewPage(main,params);break;
+    case 'geoanalytics':geoanalyticsPage(C,G,params,main,focusId,desktopSession.signal);break;
     case 'atlas': {
       atlasPage(params);
       const overview=workspaceParams('/atlas',params);
@@ -351,7 +387,7 @@ function route() {
     }
     case 'client':clientPage(main);break;
     case 'request':
-    case 'assistant':askAtre(params,section==='request');break;
+    case 'assistant':askAtre(params,section==='request',desktopSession.signal);break;
     case 'dataset':dataPage(parts[1]);break;
     case 'search':searchPage(params);break;
     case 'topics':
@@ -362,7 +398,18 @@ function route() {
       if (parts[1]) topicPage(parts[1]);
       else directionsPage(main,C,expertise,projects,'themes');
       break;
-    case 'employee':employee();break;
+    case 'employee': {
+      if (parts[1]==='import') {
+        if (!budgetImportAvailable()) { notFound(); break; }
+        main.innerHTML = '<div class="container employee-page geoanalytics"><header class="page-heading"><div><a class="breadcrumb" href="#/employee">← Сотрудникам</a><h1>Импорт набора данных</h1><p class="lead">Добавьте периоды к бюджетному набору на этом компьютере.</p></div></header><section class="geo-panel"></section></div>';
+        mountBudgetIncome(main.querySelector('.geo-panel'),params,0,true);
+      } else {
+        employee();
+        if (budgetImportAvailable()) main.querySelector('.service-grid').insertAdjacentHTML('afterend',
+          '<a class="button staff-import" href="#/employee/import">Импорт набора данных ↗</a>');
+      }
+      break;
+    }
     case 'sources':sources();break;
     default:notFound();
   }
