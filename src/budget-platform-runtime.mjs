@@ -163,6 +163,8 @@ function requestedRegions(question, data) {
 }
 
 const incomeAliases = [
+  [['безвозмездные поступления','безвозмездных поступлений'],['01000020000000000000000']],
+  [['налоги специальных налоговых режимов','налогов специальных налоговых режимов','специальные налоговые режимы','спецрежимы'],['01000010500000000000000']],
   [['ндфл'],['01000010102000010000110']],
   [['ндпи'],['01000010701000010000110']],
   [['ндс'],['01000010301000010000110','01000010401000010000110']],
@@ -370,6 +372,166 @@ function requestedScope(query, data, territories, fallback) {
   return level && data.territoryMeta ? [...data.regions.keys()].filter(id=>data.territoryMeta.get(id)?.level===level) : fallback;
 }
 
+const childrenByDataset = new WeakMap();
+function incomeChildren(dataset, category) {
+  if (!childrenByDataset.has(dataset)) {
+    const groups = new Map();
+    for (const id of dataset.categories.keys()) {
+      const parent = dataset.categoryMeta?.get(id)?.parent;
+      if (!groups.has(parent)) groups.set(parent,[]);
+      groups.get(parent).push(id);
+    }
+    for (const children of groups.values()) children.sort((a,b)=>a.localeCompare(b,'ru'));
+    childrenByDataset.set(dataset,groups);
+  }
+  return childrenByDataset.get(dataset).get(category) || [];
+}
+
+function budgetSourceGroups(data, kind) {
+  const children = incomeChildren(data, kind);
+  if (kind !== key(total)) return children;
+  const expand = id => {
+    const groups = incomeChildren(data, id);
+    return groups.length ? groups : [id];
+  };
+  return children.flatMap(expand).flatMap(id=>id==='01000010100000000000000' ? expand(id) : [id]);
+}
+
+function answerBudgetReview(query, data, view, explicitYears, selected, territories) {
+  const subjectQuestion = /субъект|регион/.test(query);
+  const review = /динамик/.test(query) && /структур/.test(query) && /общероссий|по россии/.test(query);
+  const contribution = /вклад|повлия/.test(query) && /измен|динамик/.test(query);
+  const importance = /источник/.test(query) && /наибольш.*значен|крупнейш|основн.*источник/.test(query) && !contribution;
+  const shareRank = subjectQuestion && /дол/.test(query) && /существен|наибольш|сильнее/.test(query) && /измен/.test(query);
+  const absoluteRank = subjectQuestion && /абсолют/.test(query) && /наибольш|наименьш|лидир/.test(query);
+  const growthRank = subjectQuestion && /лидир|лидер/.test(query) && /темп|рост/.test(query) && /сниж|паден/.test(query);
+  const overall = /консолидированн.*бюджет/.test(query) && /измен|динамик/.test(query);
+  const structure = /(?:изменилась|изменение) (?:структур|роль)/.test(query) && (!selected.length || /роль/.test(query));
+  if (!(review || contribution || importance || shareRank || absoluteRank || growthRank || overall || structure)) return null;
+
+  const totalId = key(total);
+  const year = explicitYears.length ? Math.max(...explicitYears) : view.year;
+  const wholeRange = /рассматриваем|за (?:весь|все) период/.test(query);
+  const base = explicitYears.length>1 ? Math.min(...explicitYears) :
+    explicitYears.length ? year-1 : wholeRange ? data.years[0] : view.base ?? year-1;
+  const years = data.years.filter(value=>value>=base && value<=year);
+  const level = id=>data.territoryMeta?.get(id)?.level;
+  const subjects = [...data.regions.keys()].filter(id=>level(id)==='subject');
+  const [country] = [...data.regions.keys()].filter(id=>level(id)==='country');
+  const ids = territories.length ? territories :
+    /отдельн.*субъект|выбранн.*субъект/.test(query) ? view.regions.filter(id=>level(id)==='subject') : [country].filter(Boolean);
+  const label = id=>data.regions.get(id);
+  const article = id=>data.categories.get(id);
+  const kinds = selected.length ? selected : [totalId];
+  const window = base+'–'+year;
+  const small = (value,signed=false)=>answerNumber(value,signed);
+  const title = text=>text+' · '+window;
+  const available = comparable(data,year,base) && year>base;
+  const count = (eligible,scope)=>'Сопоставимых: '+eligible+' из '+scope+'.';
+
+  if (importance) {
+    if (!ids.length) return {text:'Назовите субъекты или выберите территории для сравнения.'};
+    const rows = ids.flatMap(id=>kinds.flatMap(kind=>{
+      const children = budgetSourceGroups(data,kind);
+      return (children.length?children:[kind]).map(group=>({id,group,amount:measure(data,id,year,group),
+        share:measure(data,id,year,group,'share')})).filter(row=>row.amount!==null)
+        .sort((a,b)=>b.amount-a.amount).slice(0,5);
+    }));
+    return {text:'Крупнейшие источники доходов · '+period(data,year),
+      table:answerTable(['Территория','Источник','Поступления, млрд ₽','Доля во всех доходах, %'],
+        rows.map(row=>[label(row.id),article(row.group),small(row.amount),small(row.share)])),
+      conclusion:rows.length?'Охват — '+ids.map(label).join(', ')+'.':'Доступных строк за этот период нет.',
+      note:'Показано до пяти крупнейших источников на территорию и запрошенную группу. Использованы строки разных ветвей иерархии без двойного счёта.'};
+  }
+
+  if (!available) return {text:'Для сравнения '+base+' и '+year+' годов нужны два разных периода с одинаковым числом месяцев.'};
+  if (review || structure) {
+    if (review && !territories.length && ids.length!==1) return {
+      text:'Назовите субъект или выберите одну территорию для сравнения с итогом по РФ.',
+      note:'Расчёт использует форму 0503317. Для документального объяснения нужны материалы, относящиеся к той же территории, периоду и статье.'};
+    if (review && !country) return {text:'В наборе нет итоговой строки РФ для сравнения.'};
+    const scope = review ? [...new Set([...ids,country])] : ids;
+    const groups = selected.length ? selected : incomeChildren(data,totalId);
+    const rows = scope.flatMap(id=>groups.map(group=>{
+      const shares = years.map(y=>measure(data,id,y,group,'share'));
+      const before = shares[0], after = shares.at(-1);
+      return {id,group,shares,delta:before===null||after===null?null:after-before};
+    }));
+    const localRows = review ? rows.filter(row=>row.id!==country) : rows;
+    const strongest = localRows.filter(row=>row.delta!==null)
+      .sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta))[0];
+    const trend = budgetTrend(data,scope,kinds,years);
+    const comparison = review ? scope.filter(id=>id!==country).flatMap(id=>kinds.map(kind=>{
+      const own = measure(data,id,year,kind,'growth',base), national = measure(data,country,year,kind,'growth',base);
+      return label(id)+' · '+article(kind)+' · разница темпов: '+(own===null||national===null?'нет сопоставимых данных':signedAnswer(own-national,'п. п.'));
+    })) : [];
+    if (review) {
+      const nationalRows = new Map(rows.filter(row=>row.id===country).map(row=>[row.group,row]));
+      for (const id of scope.filter(id=>id!==country)) {
+        const gaps = localRows.filter(row=>row.id===id).flatMap(row=>{
+          const own = row.shares.at(-1), national = nationalRows.get(row.group)?.shares.at(-1);
+          return own==null || national==null ? [] : [{group:row.group,value:own-national}];
+        }).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
+        const [gap] = gaps;
+        if (gap) comparison.push(sentence(label(id)+' · наибольшая разница долей с РФ в '+year+' году — '+
+          article(gap.group)+' · '+signedAnswer(gap.value,'п. п.')));
+      }
+    }
+    return {text:title(review?'Сравнение с итогом по РФ':'Структура доходов'),
+      table:answerTable(['Территория','Вид дохода',...years.map(y=>period(data,y)+', %'),'Изменение, п. п.'],
+        rows.map(row=>[label(row.id),article(row.group),...row.shares.map(value=>small(value)),small(row.delta,true)])),
+      conclusion:strongest ? sentence('Наибольшее изменение доли — '+label(strongest.id)+' · '+article(strongest.group)+' · '+signedAnswer(strongest.delta,'п. п.')) : 'Нет сопоставимых долей.',
+      lines:comparison,
+      ...(review?{reference:{...trend.table,title:'Динамика поступлений'},referenceNote:'В предоставленных бюджетных выгрузках подтверждены значения и различия. Отдельных документов, подтверждающих причины этих различий, в бюджетном наборе нет.'}:{}),
+      note:'Доля рассчитана от «Доходы всего» той же территории за каждый год. Источник — строки формы 0503317.'};
+  }
+
+  if (contribution) {
+    if (!ids.length) return {text:'Назовите субъекты или выберите территории для сравнения.'};
+    const groups = selected.length ? selected : budgetSourceGroups(data,totalId);
+    const rows = ids.flatMap(id=>groups.map(group=>({id,group,delta:measure(data,id,year,group,'delta',base)}))
+      .filter(row=>row.delta!==null).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)));
+    const totals = ids.map(id=>({id,delta:measure(data,id,year,totalId,'delta',base)}));
+    const [largest] = rows;
+    return {text:title('Вклад источников в изменение доходов'),
+      lines:totals.map(row=>label(row.id)+' · изменение всех доходов: '+(row.delta===null?'нет данных':signedAnswer(row.delta,'млрд ₽'))),
+      table:answerTable(['Территория','Источник',base+', млрд ₽',year+', млрд ₽','Вклад, млрд ₽'],
+        rows.map(row=>[label(row.id),article(row.group),small(measure(data,row.id,base,row.group)),
+          small(measure(data,row.id,year,row.group)),small(row.delta,true)])),
+      conclusion:largest?'Наибольший вклад по модулю — '+label(largest.id)+' · '+article(largest.group)+' · '+signedAnswer(largest.delta,'млрд ₽')+'.':'Нет сопоставимых строк.',
+      note:count(rows.length,ids.length*groups.length)+' Вклад — разность поступлений по статье. Подстатьи и их итоги показываются отдельно при явном выборе и не складываются. Расчёт показывает вклад в сумму доходов.'};
+  }
+
+  if (shareRank || absoluteRank || growthRank) {
+    const rows = subjects.flatMap(id=>kinds.map(group=>{
+      const before = measure(data,id,base,group,shareRank?'share':'amount');
+      const after = measure(data,id,year,group,shareRank?'share':'amount');
+      return {id,group,before,after,delta:before===null||after===null?null:after-before,
+        growth:shareRank?null:measure(data,id,year,group,'growth',base)};
+    })).filter(row=>row.delta!==null);
+    const display = kinds.flatMap(group=>{
+      const applicable = rows.filter(row=>row.group===group);
+      if (shareRank) return applicable.toSorted((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,10);
+      if (growthRank) return [...applicable.filter(row=>row.growth>0).sort((a,b)=>b.growth-a.growth).slice(0,5),
+        ...applicable.filter(row=>row.delta<0).sort((a,b)=>a.delta-b.delta)];
+      const positives = applicable.filter(row=>row.delta>0).sort((a,b)=>b.delta-a.delta);
+      return [...new Set([positives[0],positives.at(-1)])].filter(Boolean);
+    });
+    const suffix = shareRank?'%':'млрд ₽';
+    return {text:title(shareRank?'Наибольшие изменения доли по субъектам':growthRank?'Лидеры роста и субъекты со снижением':'Наибольший и наименьший абсолютный прирост'),
+      table:answerTable(['Субъект','Вид дохода',base+', '+suffix,year+', '+suffix,
+        'Изменение, '+(shareRank?'п. п.':'млрд ₽'),...(growthRank?['Темп прироста, %','Группа']:[])],
+        display.map(row=>[label(row.id),article(row.group),small(row.before),small(row.after),small(row.delta,true),
+          ...(growthRank?[small(row.growth,true),row.delta<0?'Снижение':'Лидер роста']:[])])),
+      conclusion:growthRank?'Снижений в сопоставимых рядах: '+rows.filter(row=>row.delta<0).length+'.':
+        display.length?sentence('Первый результат — '+label(display[0].id)+' · '+signedAnswer(display[0].delta,shareRank?'п. п.':'млрд ₽')):'Подходящих значений нет.',
+      note:count(rows.length,subjects.length*kinds.length)+(absoluteRank?' Минимум рассчитан среди положительных приростов.':'')};
+  }
+
+  if (overall && ids.length) return budgetTrend(data,ids,kinds,years,title('Динамика доходов'));
+  return null;
+}
+
 function answerBudgetAnalysis(query, data, view, explicitYears, selected, territories) {
   const sourcesQuestion = /за счет|источник\S* обеспеч|вклад\S* .*прирост/.test(query) &&
     /рост|вырос|прирост|увелич|сниж|паден|измен/.test(query);
@@ -451,13 +613,7 @@ function answerBudgetAnalysis(query, data, view, explicitYears, selected, territ
     return budgetTrend(data,ids,selected.length?selected:[kind],[previous,year],title);
   }
 
-  const children = incomeChildren(data,kind);
-  const sourceLevel = ids => ids.flatMap(id=>{
-    const groups=incomeChildren(data,id);
-    return groups.length?groups:[id];
-  });
-  const sources = kind===key(total) ? sourceLevel(children).flatMap(id=>
-    id==='01000010100000000000000'?sourceLevel([id]):[id]) : children;
+  const sources = budgetSourceGroups(data,kind);
   if (!sources.length) return {text:`Для статьи «${category}» в наборе нет разбивки по источникам.`};
 
   const notes = [];
@@ -639,6 +795,8 @@ function answerBudget(question, data, view) {
     answerBudgetRank(query,data,view,explicitYears,kind,territories)) ||
     answerBudgetChanges(query,data,view,explicitYears,selected,territories);
   if (extended) return extended;
+  const review = answerBudgetReview(query,data,view,explicitYears,selected,territories);
+  if (review) return review;
   const analysis = answerBudgetAnalysis(query,data,view,explicitYears,selected,territories);
   if (analysis) return analysis;
   const year = explicitYears.at(-1) ?? view.year;
@@ -1602,20 +1760,7 @@ const structureOrders = [
   ['code','≡','По порядку кодов']
 ];
 
-const childrenByDataset = new WeakMap();
-function incomeChildren(dataset, category) {
-  if (!childrenByDataset.has(dataset)) {
-    const groups = new Map();
-    for (const id of dataset.categories.keys()) {
-      const parent = dataset.categoryMeta?.get(id)?.parent;
-      if (!groups.has(parent)) groups.set(parent,[]);
-      groups.get(parent).push(id);
-    }
-    for (const children of groups.values()) children.sort((a,b)=>a.localeCompare(b,'ru'));
-    childrenByDataset.set(dataset,groups);
-  }
-  return childrenByDataset.get(dataset).get(category) || [];
-}
+
 
 function structureRows(region, category) {
   const basis = view.structureBasis === 'total' ? key(total) : category;

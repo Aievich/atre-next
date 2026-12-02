@@ -66,3 +66,44 @@ test('spoken labels use the report totals, preserve specific subarticles and sep
   const answer = ask(`Сколько поступило по виду «${historic.label}» по России в 2024 году?`);
   assert.match(answer.text,/до 1 января 2011 года.*2024/i);
 });
+
+test('budget review handles ten editorial questions with report-backed results',()=>{
+  const questions=[
+    'Как изменились доходы консолидированных бюджетов субъектов РФ в 2023–2025 годах?',
+    'В каких субъектах наблюдался наибольший и наименьший абсолютный прирост доходов?',
+    'Какие субъекты лидируют по темпам роста доходов и в каких субъектах произошло фактическое снижение доходов?',
+    'Как изменилась структура доходов бюджетов субъектов РФ за рассматриваемый период?',
+    'В каких субъектах наиболее существенно изменилась доля безвозмездных поступлений?',
+    'Какие источники доходов имеют наибольшее значение для бюджетов отдельных субъектов?',
+    'Какие источники обеспечили основной вклад в изменение совокупных доходов в 2025 году?',
+    'Как изменение поступлений НДФЛ и налога на прибыль повлияло на динамику доходов отдельных субъектов?',
+    'Как изменилась роль налогов специальных налоговых режимов в доходах региональных бюджетов?',
+    'Чем динамика и структура доходов выбранного субъекта отличаются от общероссийских тенденций и какие документальные источники позволяют объяснить выявленные особенности?'
+  ];
+  const answers=questions.map(ask);
+  const values=(answer,column)=>answer.table.rows.map(row=>row[column].value);
+  assert.deepEqual(answers[0].table.headers.slice(2,5),['2023, млрд ₽','2024, млрд ₽','2025, млрд ₽']);
+  assert.ok(Math.abs(values(answers[0],5)[0]-3533.64521942619)<0.001);
+  assert.equal(answers[1].table.rows.length,2);
+  assert.ok(values(answers[1],4)[0]>values(answers[1],4)[1] && values(answers[1],4)[1]>0);
+  assert.ok(answers[2].table.rows.some(row=>row.at(-1)==='Лидер роста'));
+  assert.ok(answers[2].table.rows.some(row=>row.at(-1)==='Снижение' && row[4].value<0));
+  assert.deepEqual(answers[3].table.headers.slice(2,5),['2023, %','2024, %','2025, %']);
+  assert.equal(answers[4].table.rows.length,10);
+  assert.ok(answers[4].table.rows.every(row=>/безвозмездные поступления/i.test(row[1])));
+  assert.ok(answers[5].table.rows.some(row=>/Москва/.test(row[0])));
+  assert.ok(answers[6].table.rows.some(row=>row[0]==='Российская Федерация'));
+  assert.ok(answers[7].table.rows.some(row=>/налог на прибыль/i.test(row[1])));
+  assert.ok(answers[7].table.rows.some(row=>/налог на доходы физических лиц/i.test(row[1])));
+  assert.match(answers[8].table.rows[0][1],/налоги на совокупный доход/i);
+  assert.match(answers[9].text,/Назовите субъект/);
+  const moscow=createPackedBudgetAnswer(income,0,new URLSearchParams({filter:'Москва'}));
+  const review=moscow(questions[9]);
+  assert.match(review.text,/Сравнение с итогом по РФ/);
+  assert.deepEqual([...new Set(review.table.rows.map(row=>row[0]))],['г. Москва','Российская Федерация']);
+  assert.ok(review.reference.rows.length);
+  assert.match(review.referenceNote,/документов, подтверждающих причины/);
+  const anotherArticle=ask('В каких субъектах наиболее существенно изменилась доля по коду 01000010606000000000110?');
+  assert.ok(anotherArticle.table.rows.length);
+  assert.ok(anotherArticle.table.rows.every(row=>/земельный налог/i.test(row[1])));
+});
