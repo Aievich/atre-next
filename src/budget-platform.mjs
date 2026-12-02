@@ -1,12 +1,19 @@
 
 let metadata, dataRequest, templateRequest;
+const staticBudget = {manifest:'./data/budget-platform/manifest.json',data:'./data/budget-platform/data.json'};
+const serverBudget = {manifest:'./api/local-budget',data:'./api/local-budget/data'};
+let budgetSource;
 export async function detectBudgetPlatform() {
-  if (!['127.0.0.1','localhost','[::1]'].includes(location.hostname)) return;
+  const local = ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+  const source = local ? serverBudget : staticBudget;
   try {
-    const response = await fetch(new URL('./api/local-budget',import.meta.url),{cache:'no-store'});
-    if (response.ok && response.headers.get('content-type')?.includes('application/json')) metadata = await response.json();
+    const response = await fetch(new URL(source.manifest,import.meta.url),{cache:'no-store'});
+    if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+      metadata = await response.json();
+      budgetSource = source;
+    }
   } catch {
-    // The static site and sites without budget files use the previous workspace.
+    // Sites without a budget package use the previous workspace.
   }
 }
 export const localBudgetMetadata = () => metadata;
@@ -17,7 +24,7 @@ const resource = async (url, kind) => {
 };
 
 export function loadBudgetPlatformData() {
-  dataRequest ??= resource('./api/local-budget/data','json').catch(error=>{dataRequest=undefined;throw error;});
+  dataRequest ??= resource(budgetSource.data,'json').catch(error=>{dataRequest=undefined;throw error;});
   return dataRequest;
 }
 

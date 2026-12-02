@@ -1,0 +1,15 @@
+{
+  "years": [
+    2023,
+    2024,
+    2025
+  ],
+  "sources": [
+    "23.xlsx",
+    "24.xlsx",
+    "25.xlsx"
+  ],
+  "districts": 8,
+  "regions": 89,
+  "sha256": "4dc4924031279d3ae370de8e461a22e7c5e5fe4b97f389bfc8c0df6080fa22b3"
+}
