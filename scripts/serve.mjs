@@ -4,6 +4,8 @@ import path from 'node:path';
 import {consultingFields,handlePressRequest} from './press-inbox.mjs';
 
 const root=path.resolve('dist');
+const budgetData=path.resolve('.local/budget-platform-data.json');
+const budgetManifest=path.resolve('.local/budget-platform-manifest.json');
 const inbox=path.resolve(process.env.ATRE_PRESS_INBOX||'.local/press-requests');
 const consultingInbox=path.resolve(process.env.ATRE_CONSULTING_INBOX||'.local/consulting-requests');
 const port=Number(process.env.ATRE_SITE_PORT||8173);
@@ -16,6 +18,16 @@ http.createServer(async (req,res)=>{
     if (req.method!=='GET'&&req.method!=='HEAD') {
       res.writeHead(405,{'Allow':'GET, HEAD'});
       return res.end();
+    }
+
+    if (['/api/local-budget','/api/local-budget/data'].includes(url.pathname)) {
+      if (process.env.ATRE_LOCAL_BUDGET==='0') {res.writeHead(404).end();return;}
+      await stat(budgetManifest);
+      await stat(budgetData);
+      const body=await readFile(url.pathname.endsWith('/data')?budgetData:budgetManifest);
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+      res.end(req.method==='HEAD'?undefined:body);
+      return;
     }
     let file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
     if (!file.startsWith(root+path.sep)&&file!==root) {

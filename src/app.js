@@ -11,6 +11,7 @@ import {agencyProjects,projectHref,projectsPage,projectPage,directionsPage,exper
 import {renderRegionalBudgets} from './regional-budgets.mjs';
 import {geoanalyticsPage,geoRoute,workspaceParams,geoDatasetSearchEntries,geoVoiceLayers} from './geoanalytics.mjs';
 import {geoPreviewPage} from './geo-preview.mjs';
+import {detectBudgetPlatform,localBudgetMetadata} from './budget-platform.mjs';
 const $=s=>document.querySelector(s), main=$('#main');
 const C=await fetch('/data/source-corpus.json').then(r=>r.json());
 const news=await fetch('/data/news.json').then(r=>r.json());
@@ -31,9 +32,10 @@ const a=(url,label,cl='')=>`<a class="${cl}" href="${e(url)}" ${/^https?:/.test(
 const btn=(label,action,cl='button')=>`<button class="${cl}" data-action="${action}">${label}</button>`;
 const source=(url,label='Открыть источник ↗')=>url?a(url,e(label),'source'):'';
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>';
+await detectBudgetPlatform();
 const tableData = datasets(C);
 const voiceLaunch=installVoiceControl(createVoiceContentRoutes(materials,news.items,{
-  topics:C.topics,layers:()=>geoVoiceLayers(C,atlasLayers),sectors,practices:expertise.practices
+  topics:C.topics,layers:()=>geoVoiceLayers(C,atlasLayers),sectors,practices:expertise.practices,budget:localBudgetMetadata()
 }));
 let stopPageCarousels = () => {};
 let previousAtlasView = '';
@@ -291,6 +293,14 @@ function route() {
     const target=project?projectHref(project.id):'#/about/projects'+(params.size?'?'+params:'');
     history.replaceState(null,'',target);
     parts.splice(0,parts.length,'about','projects',...(project?[project.id]:[]));
+  }
+
+  if (localBudgetMetadata() && path==='/atlas' && params.get('layer')==='regional-budgets' && params.get('detail')==='1') {
+    const budgetParams=new URLSearchParams({dataset:'regional-budgets'});
+    if (params.has('period')) budgetParams.set('period',params.get('period'));
+    if (params.has('budgetRegion')) budgetParams.set('filter',params.get('budgetRegion'));
+    location.replace('#'+geoRoute+'?'+budgetParams);
+    return;
   }
   const detail=path==='/atlas' && params.get('detail')==='1';
   const workspace=path===geoRoute || (['/atlas','/constructor'].includes(path)&&!detail);

@@ -1,5 +1,6 @@
 import {mkdir,cp,copyFile,readFile,writeFile,readdir,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {buildBudgetShowcase} from './build-budget-showcase.mjs';
 await mkdir('dist',{recursive:true});
 await cp('public','dist',{recursive:true});
 // The largest original PDF is split in source control; the public file is byte-identical.
@@ -13,6 +14,8 @@ await copyFile('src/publications.mjs','dist/publications.mjs');
 await copyFile('src/publications.css','dist/publications.css');
 await copyFile('data/news.json','dist/data/news.json');
 for(const module of ['agency-pages','agency-expertise','regional-budgets','taxonomy','geoanalytics','geo-preview','demo-subscription'])await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
+for (const asset of ['budget-platform.mjs','budget-platform-runtime.mjs','budget-platform-panel.css','budget-platform-panel.html'])
+  await copyFile('src/'+asset,'dist/'+asset);
 await copyFile('src/geoanalytics.css','dist/geoanalytics.css');
 await copyFile('src/agency.css','dist/agency.css');
 await copyFile('data/agency-expertise.json','dist/data/agency-expertise.json');
@@ -20,5 +23,6 @@ for(const year of [2025,2026])await copyFile('data/geoeconomics-'+year+'.json','
 await copyFile('data/source-corpus.json','dist/data/source-corpus.json');
 await copyFile('data/provenance.json','dist/data/provenance.json');
 await mkdir('dist/employee',{recursive:true});await copyFile('index.html','dist/employee/index.html');
+await buildBudgetShowcase();
 const manifest=JSON.parse(await readFile('.openai/hosting.json','utf8'));manifest.static={directory:'dist'};manifest.d1=null;manifest.r2=null;await writeFile('.openai/hosting.json',JSON.stringify(manifest,null,2)+'\n');
 console.log('Built static site with public source corpus, PDFs, atlas and demonstration employee hub.');

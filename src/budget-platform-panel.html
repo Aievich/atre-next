@@ -1,0 +1,162 @@
+<div class="wrap version-switch" role="group" aria-label="Карта бюджетов">
+  <button type="button" data-version-choice="current" aria-pressed="true">Карта регионов</button>
+  <button type="button" data-version-choice="atlas" aria-pressed="false">Интерактивный атлас</button>
+</div>
+
+<main>
+<div class="budget-panel-header">
+  <div><h2>Доходы бюджетов субъектов РФ</h2>
+  <div class="budget-panel-links">
+    <button class="link" type="button" data-budget-jump="compare">Сравнение территорий</button>
+    <button class="link" type="button" data-budget-jump="table-panel">Таблица</button>
+    <button class="link" type="button" data-budget-jump="assistant">Помощник</button>
+  </div></div>
+        <div class="load-box">
+          <label class="button peach" for="file" tabindex="0">↑ Загрузить данные</label>
+          <input class="visually-hidden" id="file" type="file" accept=".xlsx,.csv,.tsv,.json" tabindex="-1">
+          <p>Excel, CSV или JSON</p>
+          <button id="template" class="link" type="button">Скачать шаблон CSV</button>
+        </div>
+</div><div class="wrap" id="workspace">
+      <div class="controls catalog-controls">
+        <select id="dataset-picker" hidden></select>
+        <label id="budget-label">Вид бюджета <select id="budget-picker"></select></label>
+      </div>
+      <label class="budget-row-filter">Фильтр территорий <input type="search" id="budget-region-query" placeholder="Например, Москва"></label>
+      <p class="muted" id="catalog-status" role="status"></p>
+
+      <div id="budget-view">
+      <div class="dataset-line"><div id="dataset" role="status"></div><button class="link" id="reset" type="button" hidden>Вернуть встроенный пример</button></div>
+      <details class="import-help">
+        <summary>Формат данных и правила сравнения</summary>
+        <p>Одна строка — регион, год и вид дохода. Обязательные колонки Excel и CSV: «Регион», «Год», «Вид дохода», «Сумма». Дополнительные: «Единица», «Месяцев», «Источник». Для JSON используйте <code>region, year, category, value, unit, months, source</code>.</p>
+        <p>По умолчанию сумма в рублях, период — весь год. Допустимы руб., тыс. руб., млн руб., млрд руб. и обозначения с ₽. Для неполного периода укажите число месяцев с января. Прирост доступен для одинакового числа месяцев и положительной базы. Для долей добавьте строку «Доходы всего». Пропуски отмечены отдельно, территориальные итоги автоматически не суммируются.</p>
+        <p>Чтобы добавить период к набору «Доходы бюджетов субъектов РФ», укажите знакомые витрине территории и точные названия статей или коды. Чтобы явно привязать файл к набору, укажите колонку «Вид бюджета» со значением из списка витрины. Для новой статьи также нужен 23-значный «Код дохода», а «Код родительской статьи» задаёт её место в дереве. В JSON используйте <code>budget, code, parent_code</code>. Коды в Excel храните как текст. Встроенные годы защищены от перезаписи, загруженные периоды сохраняются в этом браузере.</p>
+        <p>Используйте единый уровень бюджета и географию, сопоставимую по годам. Excel: первый заполненный лист с нужными заголовками. Лимит: 25 МБ и 200 000 строк.</p>
+      </details>
+      <section class="controls" aria-label="Фильтры">
+        <label>Год <select id="year"></select></label>
+        <div class="income-filter"><label>Вид дохода <select id="category"></select></label>
+          <details id="income-detail" class="income-picker" hidden><summary aria-label="Вид дохода"></summary><div id="income-tree" class="income-menu"></div></details>
+        </div>
+        <label>Показатель <select id="metric"></select></label>
+        <label id="base-control" hidden>Базовый год <select id="base"></select></label>
+      </section>
+      <div class="table-tools" id="income-tools">
+        <label>Поиск по названию или коду <input id="income-query" type="search"></label>
+        <p class="muted" id="income-path"></p>
+        <p class="muted">Группы восстановлены по структуре кодов. Показаны исходные значения того уровня, который вы выбрали.</p>
+      </div>
+      <div id="kpis" class="kpis"></div>
+      <div id="atlas-home" hidden></div><section id="atlas-test" class="atlas-page" aria-label="Тестовый атлас территорий" hidden>
+  <div class="atlas-heading"><div><h2>Атлас территорий</h2><p>Выберите территорию на карте или в списке, чтобы посмотреть показатель и добавить её к сравнению.</p></div></div>
+  <div class="atlas-workspace">
+    <div class="atlas-map-column">
+      <div class="atlas-map-toolbar"><span class="atlas-map-title" id="test-atlas-map-title">Территории и бюджетные показатели</span>
+        <div class="atlas-segment" role="group" aria-label="Вид карты">
+          <button type="button" data-test-mode="map" aria-pressed="true">Карта</button>
+          <button type="button" data-test-mode="globe" aria-pressed="false">Глобус</button>
+        </div>
+      </div>
+      <div class="atlas-map-stage">
+        <svg class="atlas-map-svg" id="test-atlas-svg" viewBox="0 0 880 440" role="group" aria-label="Карта бюджетных территорий"></svg>
+        <div class="atlas-float-label" id="test-atlas-caption"></div>
+        <div id="atlas-level-control" class="atlas-level-control"><label class="visually-hidden" for="test-atlas-level">Границы</label><select id="test-atlas-level"><option value="subject">Регионы</option><option value="district">Федеральные округа</option></select></div>
+        <div class="atlas-map-controls" aria-label="Масштаб и охват">
+          <button type="button" data-test-action="in" aria-label="Увеличить карту">+</button>
+          <button type="button" data-test-action="out" aria-label="Уменьшить карту">−</button>
+          <button type="button" data-test-action="world">Весь мир</button>
+          <button type="button" data-test-action="reset">Сбросить</button>
+        </div>
+      </div>
+      <div class="atlas-map-legend" id="test-atlas-legend"></div>
+    </div>
+    <aside class="atlas-sidebar">
+      <div class="atlas-detail" id="test-atlas-detail" aria-live="polite"></div>
+      <div class="atlas-filter-group"><label class="atlas-filter-label">Рейтинг территорий<input type="search" id="test-atlas-query" placeholder="Название территории" autocomplete="off"></label>
+        <label class="visually-hidden" for="test-atlas-sort">Сортировка рейтинга</label><select id="test-atlas-sort"><option value="desc">По убыванию</option><option value="asc">По возрастанию</option></select>
+        <div class="atlas-region-list" id="test-atlas-list"></div></div>
+      <a href="#table-panel" id="test-atlas-table" class="atlas-secondary">Открыть таблицу</a>
+    </aside>
+  </div>
+  <div class="atlas-footnotes">
+    <p>Мировая геометрия варианта 3: Natural Earth. Контуры на глобусе перепроецированы из плоской карты витрины.</p>
+    <p>Контуры: <a href="https://github.com/codeforgermany/click_that_hood/blob/main/public/data/russia.geojson">Click That ’Hood</a> и <a href="https://www.geoboundaries.org/api/current/gbOpen/UKR/ADM1/">geoBoundaries UKR ADM1 (2017)</a>, © <a href="https://www.openstreetmap.org/copyright">участники OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Подписи и группировка округов взяты из бюджетного отчёта. Дополнительные контуры показывают административные границы и не отражают фактический контроль. Байконур и Сириус показаны точками.</p>
+  </div>
+</section>
+<div id="budget-map-grid" class="map-grid">
+        <section class="panel map-panel" aria-labelledby="map-heading">
+          <div class="section-top"><div><h2 id="map-heading">Карта поступлений</h2><p id="map-sub" class="muted"></p></div><div class="zoom" aria-label="Масштаб карты"><button type="button" data-zoom="in" aria-label="Приблизить">+</button><button type="button" data-zoom="out" aria-label="Отдалить">−</button><button type="button" data-zoom="reset" aria-label="Сбросить масштаб">↺</button></div></div>
+          <div class="map-frame">
+            <div id="map" class="map"></div>
+            <div class="map-level" id="map-level" hidden>
+              <select id="territory-level" aria-label="Территории на карте и в рейтинге" aria-describedby="map-level-tip"><option value="subject">Регионы</option><option value="district">Федеральные округа</option></select>
+              <span id="map-level-tip" role="tooltip">Переключает карту и рейтинг между регионами (включая Байконур и Сириус) и федеральными округами.</span>
+            </div>
+          </div>
+          <div id="legend" class="legend"></div>
+          <p class="muted map-note">Контуры: <a href="https://github.com/codeforgermany/click_that_hood/blob/main/public/data/russia.geojson">Click That ’Hood</a> и <a href="https://www.geoboundaries.org/api/current/gbOpen/UKR/ADM1/">geoBoundaries UKR ADM1 (2017)</a>, © <a href="https://www.openstreetmap.org/copyright">участники OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Подписи и группировка округов взяты из бюджетного отчёта. Дополнительные контуры показывают административные границы и не отражают фактический контроль. Байконур и Сириус показаны точками.</p>
+        </section>
+        <section class="panel ranking" aria-labelledby="rank-heading">
+          <div class="section-top"><div><h2 id="rank-heading">Рейтинг территорий</h2><p id="rank-sub" class="muted"></p></div></div>
+          <label class="visually-hidden" for="rank-sort">Сортировка рейтинга</label>
+          <select id="rank-sort"><option value="desc">По убыванию</option><option value="asc">По возрастанию</option></select>
+          <label class="rank-search">Поиск территории<input id="rank-query" type="search" placeholder="Название территории" autocomplete="off"></label>
+          <div id="rank-detail" class="rank-detail" aria-live="polite"></div>
+          <div id="ranks"></div>
+          <a class="link" href="#table-panel">Вся таблица ↓</a>
+        </section>
+      </div>
+      <section class="panel comparison" id="compare">
+        <div class="section-top"><div><h2 id="compare-heading">Сравнение территорий</h2><p id="compare-description" class="muted">Динамика выбранных показателей по годам для трёх территорий и двух видов доходов.</p></div></div>
+        <div class="compare-tools">
+          <div id="selection" aria-label="Выбранные территории"></div>
+          <label>Добавить территорию <select id="regions"></select></label>
+        </div>
+        <details id="extra-series" class="extra-series">
+          <summary>Добавить показатель</summary>
+          <div class="extra-series-fields">
+          <label>Показатель <select id="other-metric"></select></label>
+          <div class="income-filter"><label>Вид дохода <select id="other-category"></select></label>
+            <details id="other-detail" class="income-picker" hidden><summary aria-label="Второй вид дохода"></summary><div id="other-tree" class="income-menu"></div></details>
+          </div>
+          <button type="button" id="remove-series" class="region-chip" hidden>Убрать второй ряд</button>
+          </div>
+        </details>
+        <div id="structure-controls" class="structure-controls" hidden></div>
+        <p class="muted" id="compare-status" role="status"></p>
+        <div id="trend"></div>
+        <details id="comparison-details"><summary>Значения на графике</summary><div id="comparison-table" class="table-scroll"></div></details>
+      </section>
+      <details class="panel" id="table-panel">
+        <summary>Таблица текущего среза</summary>
+        <div class="table-tools"><label>Найти территорию <input id="table-query" type="search" placeholder="Название территории"></label><button id="export" type="button" class="button outline">Скачать срез CSV</button></div>
+        <div id="table" class="table-scroll"></div>
+      </details>
+      <section class="assistant" id="assistant">
+        <div class="assistant-head"><div><h2>Спросить о доходах</h2><p>Помощник рассчитывает ответы по текущему набору и фильтрам. При желании укажите свой год, территорию или вид дохода.</p></div></div>
+        <form id="ask"><label class="visually-hidden" for="question">Вопрос о бюджетных доходах</label><input id="question" type="search" placeholder="Например, где больше всего поступлений?" required maxlength="600"><button id="question-voice" class="question-voice" type="button" aria-label="Голосовой ввод" title="Голосовой ввод" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button><button class="button peach" type="submit">Спросить ↗</button></form>
+        <p id="question-voice-status" role="status"></p>
+        <div id="answer" aria-live="polite" hidden></div>
+        <details><summary>Какие вопросы можно задать</summary><div class="table-scroll answer-help" tabindex="0" role="region" aria-label="Примеры запросов помощнику"><table><thead><tr><th scope="col">Тип запроса</th><th scope="col">Пример</th><th scope="col">Как показан ответ</th></tr></thead><tbody><tr><td>Сумма поступлений</td><td>Сколько поступило по НДФЛ в Москве в 24 году?</td><td>Сумма в млрд ₽ за выбранный год.</td></tr>
+<tr><td>Доля статьи</td><td>Какова доля НДФЛ в доходах Москвы в 2025 году?</td><td>Доля во всех доходах территории.</td></tr>
+<tr><td>Максимум и минимум</td><td>Где больше всего и меньше всего поступлений по НДФЛ в 2025 году?</td><td>Крайние значения и соответствующие территории.</td></tr>
+<tr><td>Рейтинг</td><td>Покажи топ-5 регионов по НДФЛ за 2025 год.</td><td>Таблица при более чем двух территориях или статьях. В выводе — крайние значения в срезе.</td></tr>
+<tr><td>Сравнение территорий</td><td>Сравни поступления по НДФЛ в Москве, Санкт-Петербурге и Московской области в 2025 году.</td><td>Значения по территориям и максимум с минимумом.</td></tr>
+<tr><td>Сравнение видов доходов</td><td>Сравни поступления по НДФЛ, налогу на прибыль организаций и государственной пошлине в Москве в 2025 году.</td><td>Таблица по статьям и крайние суммы.</td></tr>
+<tr><td>Сравнение лет</td><td>Сравни поступления по НДФЛ в Москве в 2024 и 2025 годах.</td><td>Два значения и разрыв. При нескольких рядах отображается таблица динамики.</td></tr>
+<tr><td>Динамика</td><td>Покажи динамику НДФЛ в Москве с 23 по 25 год.</td><td>Таблица по годам, изменение в млрд ₽ и процентах, вывод и справочные темпы.</td></tr>
+<tr><td>Абсолютное изменение</td><td>Сравни изменение поступлений по НДФЛ в рублях в Москве между 2024 и 2025 годами.</td><td>Разность в млрд ₽ и справочные темпы.</td></tr>
+<tr><td>Темп роста или снижения</td><td>Каков темп роста НДФЛ в Санкт-Петербурге в 2025 году?</td><td>Суммы за два года, изменение в рублях и процентах, справочно темпы по РФ и СЗФО.</td></tr>
+<tr><td>Структура выбранной группы</td><td>Какова структура статьи Налоги на прибыль, доходы в Москве в 2025 году?</td><td>Доли подстатей от выбранной группы.</td></tr>
+<tr><td>Сравнение и динамика структуры</td><td>Как менялась структура налогов по годам в Москве и Санкт-Петербурге?</td><td>Таблица долей по территориям и годам, крайние изменения в п. п.</td></tr>
+<tr><td>Изменение значимости источников</td><td>Как изменилась структура доходов бюджетов субъектов РФ в целом за 2023–2025 годы?</td><td>Таблица долей и вывод о наибольшем росте и снижении доли.</td></tr>
+<tr><td>Вклад в изменение доходов</td><td>За счёт каких источников выросли доходы региональных бюджетов в 2025 году?</td><td>Таблица вкладов в млрд ₽. В выводе — крупнейшие положительный и отрицательный вклады.</td></tr>
+<tr><td>Отклонение от темпа РФ</td><td>В каких регионах динамика доходов существенно отличается от общероссийской в 2025 году?</td><td>Таблица отклонений от 5 п. п. и вывод о наибольшем отклонении.</td></tr>
+<tr><td>Лидеры роста и снижения</td><td>Где доходы больше всего выросли или упали в 2025 году?</td><td>До пяти территорий в каждом направлении, справочные темпы и крайние значения.</td></tr>
+<tr><td>Виды, годы и пропуски</td><td>Какие виды доходов доступны? Какие годы доступны по НДФЛ? Есть ли пропуски по НДФЛ в 2025 году?</td><td>Каждый вопрос задаётся отдельно. При более чем двух территориях с пропусками отображается таблица.</td></tr></tbody></table></div></details>
+      </section>
+      <footer id="source"></footer>
+      </div>
+    </div>
+  </main>

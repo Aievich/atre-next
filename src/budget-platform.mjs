@@ -1,0 +1,62 @@
+
+let metadata, dataRequest, templateRequest;
+export async function detectBudgetPlatform() {
+  if (!['127.0.0.1','localhost','[::1]'].includes(location.hostname)) return;
+  try {
+    const response = await fetch(new URL('./api/local-budget',import.meta.url),{cache:'no-store'});
+    if (response.ok && response.headers.get('content-type')?.includes('application/json')) metadata = await response.json();
+  } catch {
+    // The static site and sites without budget files use the previous workspace.
+  }
+}
+export const localBudgetMetadata = () => metadata;
+const resource = async (url, kind) => {
+  const response = await fetch(new URL(url,import.meta.url));
+  if (!response.ok) throw Error('Не удалось загрузить региональные доходы.');
+  return await response[kind]();
+};
+
+export function loadBudgetPlatformData() {
+  dataRequest ??= resource('./api/local-budget/data','json').catch(error=>{dataRequest=undefined;throw error;});
+  return dataRequest;
+}
+
+class BudgetIncomePanel extends (globalThis.HTMLElement ?? class {}) {
+  connectedCallback() {
+    this.session?.abort();
+    const session = this.session = new AbortController();
+    const scope = this.shadowRoot || this.attachShadow({mode:'open'});
+    scope.innerHTML = '<p role="status">Загружаем доходы бюджетов субъектов РФ…</p>';
+    templateRequest ??= resource('./budget-platform-panel.html','text').catch(error=>{templateRequest=undefined;throw error;});
+    Promise.all([loadBudgetPlatformData(),templateRequest,import('./budget-platform-runtime.mjs')]).then(([data,template,{initializeBudgetPanel}])=>{
+      if (session.signal.aborted) return;
+      const style = document.createElement('link');
+      style.rel='stylesheet';
+      style.href=new URL('./budget-platform-panel.css',import.meta.url);
+      scope.innerHTML=template;
+      scope.prepend(style);
+      return initializeBudgetPanel(this,scope,data,this.params,session.signal);
+    }).catch(error=>{
+      if (!session.signal.aborted) {
+        const status=document.createElement('p');
+        status.setAttribute('role','alert');
+        status.textContent='Не удалось открыть бюджетный набор. '+error.message;
+        scope.replaceChildren(status);
+      }
+    });
+  }
+  disconnectedCallback() {this.session?.abort();}
+}
+
+if (globalThis.customElements && !customElements.get('budget-income-panel')) customElements.define('budget-income-panel',BudgetIncomePanel);
+export function mountBudgetIncome(host, params, side) {
+  const panel=document.createElement('budget-income-panel');
+  const settings = new URLSearchParams();
+  for (const key of ['period','columns','filter','view','budget-level','budget-category','budget-map','budget-base','budget-question']) {
+    const value = params.get(side ? 'beside-'+key : key);
+    if (value) settings.set(key,value);
+  }
+  panel.params=settings;
+  panel.side=side;
+  host.replaceChildren(panel);
+}

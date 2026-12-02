@@ -129,6 +129,11 @@ export function parseVoiceCommand(input, mode='auto', content) {
   if(mode==='assistant') return {kind:'assistant',query:text,label:'Вопрос помощнику'};
   const lower=text.toLocaleLowerCase('ru');
   const nav=lower.replace(/^(?:пожалуйста[,]? )?/,'').replace(/^(?:открой(?:те)?|перейди(?:те)?(?: в| на)?|покажи(?:те)?(?: раздел)?|раздел)\s+/,'').replace(/^раздел\s+/,'');
+
+  if (content?.filters?.budget) {
+    const budget = parseBudgetVoice(nav,text);
+    if (budget) return budget;
+  }
   const filter = parseVoiceFilter(nav,content?.filters);
   if (filter) return filter;
   const target=destinations.find(([pattern])=>pattern.test(nav));
@@ -148,11 +153,44 @@ export function parseVoiceCommand(input, mode='auto', content) {
     return {kind:'search',query:search[1],label:'Поиск по материалам'};
   }
   const ask=text.match(/^(?:спроси(?:ть)?(?: у)? (?:атрэ|помощника)|помощник[,:]?|вопрос помощнику|задай вопрос(?: помощнику)?)\s*[:—-]?\s+(.+)$/iu);
-  if(ask) return {kind:'assistant',query:ask[1],label:'Вопрос помощнику'};
+  if(ask) return {kind:'assistant',query:ask[1],label:'Вопрос помощнику',...(content?.filters?.budget?{budget:true}:{})};
   return {kind:'unknown',label:'Команда не распознана. Скажите «Открой новости», «Покажи тег …» или «Найди …».'};
 }
 
+function parseBudgetVoice(nav, text) {
+  const format = norm(nav);
+  const label = 'Доходы бюджетов субъектов РФ';
+  const action = values=>({kind:'budget',values,label});
+  const question = text.match(/^(?:спроси(?:те)? (?:у )?(?:бюджетного помощника|о доходах|о бюджетных доходах)|вопрос о доходах)\s*[:—-]?\s+(.+)$/iu);
+  if (question) return action({'budget-question':question[1]});
+  if (/^(?:бюджетные доходы|доходы регионов|доходы бюджетов субъектов рф)$/.test(format)) return action({});
+  if (/^(?:вид|режим|представление|карта) (?:глобус|глобуса)$/.test(format) || format==='глобус') return action({'budget-map':'globe'});
+  if (/^(?:вид|режим|представление) (?:атлас|интерактивный атлас)$/.test(format) || format==='интерактивный атлас') return action({'budget-map':'atlas'});
+  if (/^(?:карта регионов|вид карта регионов|режим карта регионов)$/.test(format)) return action({'budget-map':'current'});
+  if (format==='границы федеральные округа') return action({'budget-level':'district'});
+  if (format==='границы регионы') return action({'budget-level':'subject'});
+  const category = nav.match(/^(?:вид дохода|статья доходов)\s*[:—-]?\s+(.+)$/iu);
+  if (category) return action({'budget-category':category[1]});
+  const year = format.match(/^бюджетный период (\d{4})(?: год[ау]?)?$/);
+  if (year) return action({period:year[1]});
+  const base = format.match(/^базовый год (\d{4})$/);
+  if (base) return action({'budget-base':base[1]});
+  return null;
+}
+
+function budgetVoiceHash(values, currentHash) {
+  const [page,query] = currentHash.slice(1).split('?');
+  const current = new URLSearchParams(query);
+  const onPlatform = page==='/geoanalytics';
+  const primary = onPlatform && current.get('dataset')==='regional-budgets';
+  const secondary = onPlatform && current.get('beside')==='regional-budgets';
+  const next = primary || secondary ? current : new URLSearchParams({dataset:'regional-budgets'});
+  for (const [field,value] of Object.entries(values)) next.set((secondary&&!primary?'beside-':'')+field,value);
+  return '#/geoanalytics?'+next;
+}
+
 export function commandHash(command,currentHash='') {
+  if (command.kind==='budget') return budgetVoiceHash(command.values,currentHash);
   if(command.kind==='filter') {
     const [page,query] = currentHash.slice(1).split('?');
     if (command.route==='/geoanalytics' || (page==='/geoanalytics'&&command.currentSection) || (command.route==='/atlas'&&page!=='/atlas')) {
@@ -166,7 +204,7 @@ export function commandHash(command,currentHash='') {
           if (layer?.matchesScope && !layer.matchesScope({[field]:next.get(field)})) next.delete(field);
         }
         if (next.get('dataset')!==id) {
-          for (const key of ['columns','period','filter','view','regions','compare','focus','budgetRegion']) next.delete(key);
+          for (const key of ['columns','period','filter','view','regions','compare','focus','budgetRegion','budget-level','budget-map','budget-base','budget-category','budget-question']) next.delete(key);
         }
         values.dataset = id;
         delete values.layer;
@@ -181,8 +219,8 @@ export function commandHash(command,currentHash='') {
       }
       if (command.periodName) {
         const period = layer?.periods?.find(([value,label])=>norm(value)===command.periodName||norm(label)===command.periodName);
-        if (!period) return null;
-        values.period = period[0];
+        if (!period && !(layer?.localBudget && /^\d{4}$/.test(command.periodName))) return null;
+        values.period = period?.[0] ?? command.periodName;
       }
       if (values.view==='rank') values.view='chart';
       if (values.view && layer?.views && !layer.views.includes(values.view)) return null;
@@ -229,7 +267,13 @@ export function commandHash(command,currentHash='') {
     return '#/search?q='+encodeURIComponent(command.query)+
       (['dataset','news','project','monitoring','report'].includes(type)?'&type='+type:'');
   }
+
   if(command.kind==='assistant') {
+    const [where,query] = currentHash.slice(1).split('?');
+    if(command.budget && where==='/geoanalytics' &&
+      ['dataset','beside'].some(key=>new URLSearchParams(query).get(key)==='regional-budgets')) {
+      return budgetVoiceHash({'budget-question':command.query},currentHash);
+    }
     const current=currentHash.replace(/^#/,'');
     const params=current.split('?')[0]==='/assistant'?new URLSearchParams(current.split('?')[1]||''):new URLSearchParams();
     params.delete('mode');

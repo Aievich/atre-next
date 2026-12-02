@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Наборы данных · АТРЭ</title>
+  <style>/*__STYLE__*/</style>
+</head>
+<body>
+  <a class="skip" href="#workspace">К аналитике</a>
+  <header class="mast">
+    <img src="__LOGO__" alt="АТРЭ" width="136" height="44">
+    <span>Аналитическая платформа</span>
+    <nav aria-label="Разделы витрины"><a href="#workspace">Обзор</a><a id="nav-compare" href="#compare">Сравнение</a><a id="nav-assistant" href="#assistant">Помощник ↗</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap headline">
+        <div><p class="eyebrow">Аналитическая платформа</p>
+          <h1>Наборы данных</h1>
+          <p>Выберите набор, настройте срез и сравните территории, периоды или показатели.</p></div>
+        <div class="load-box">
+          <label class="button peach" for="file" tabindex="0">↑ Загрузить данные</label>
+          <input class="visually-hidden" id="file" type="file" accept=".xlsx,.csv,.tsv,.json" tabindex="-1">
+          <p>Excel, CSV или JSON</p>
+          <button id="template" class="link" type="button">Скачать шаблон CSV</button>
+        </div>
+      </div>
+    </section>
+    <div class="wrap" id="workspace">
+      <div class="controls catalog-controls">
+        <label>Набор данных <select id="dataset-picker"></select></label>
+        <label id="budget-label">Вид бюджета <select id="budget-picker"></select></label>
+      </div>
+      <p class="muted" id="catalog-status" role="status"></p>
+      <div id="site-view" hidden></div>
+      <div id="budget-view">
+      <div class="dataset-line"><div id="dataset" role="status"></div><button class="link" id="reset" type="button" hidden>Вернуть встроенный пример</button></div>
+      <details class="import-help">
+        <summary>Формат данных и правила сравнения</summary>
+        <p>Одна строка — регион, год и вид дохода. Обязательные колонки Excel и CSV: «Регион», «Год», «Вид дохода», «Сумма». Дополнительные: «Единица», «Месяцев», «Источник». Для JSON используйте <code>region, year, category, value, unit, months, source</code>.</p>
+        <p>По умолчанию сумма в рублях, период — весь год. Допустимы руб., тыс. руб., млн руб., млрд руб. и обозначения с ₽. Для неполного периода укажите число месяцев с января. Прирост доступен для одинакового числа месяцев и положительной базы. Для долей добавьте строку «Доходы всего». Пропуски отмечены отдельно, территориальные итоги автоматически не суммируются.</p>
+        <p>Используйте единый уровень бюджета и географию, сопоставимую по годам. Excel: первый заполненный лист с нужными заголовками. Лимит: 25 МБ и 200 000 строк.</p>
+      </details>
+      <section class="controls" aria-label="Фильтры">
+        <label>Год <select id="year"></select></label>
+        <div class="income-filter"><label>Вид дохода <select id="category"></select></label>
+          <details id="income-detail" class="income-picker" hidden><summary aria-label="Вид дохода"></summary><div id="income-tree" class="income-menu"></div></details>
+        </div>
+        <label>Показатель <select id="metric"></select></label>
+        <label id="base-control" hidden>Базовый год <select id="base"></select></label>
+      </section>
+      <div class="table-tools" id="income-tools">
+        <label>Поиск по названию или коду <input id="income-query" type="search"></label>
+        <p class="muted" id="income-path"></p>
+        <p class="muted">Группы восстановлены по структуре кодов. Показаны исходные значения того уровня, который вы выбрали.</p>
+      </div>
+      <div id="kpis" class="kpis"></div>
+      <div id="budget-map-grid" class="map-grid">
+        <section class="panel map-panel" aria-labelledby="map-heading">
+          <div class="section-top"><div><h2 id="map-heading">Карта поступлений</h2><p id="map-sub" class="muted"></p></div><div class="zoom" aria-label="Масштаб карты"><button type="button" data-zoom="in" aria-label="Приблизить">+</button><button type="button" data-zoom="out" aria-label="Отдалить">−</button><button type="button" data-zoom="reset" aria-label="Сбросить масштаб">↺</button></div></div>
+          <div class="map-frame">
+            <div id="map" class="map"></div>
+            <div class="map-level" id="map-level" hidden>
+              <select id="territory-level" aria-label="Территории на карте и в рейтинге" aria-describedby="map-level-tip"><option value="subject">Регионы</option><option value="district">Федеральные округа</option></select>
+              <span id="map-level-tip" role="tooltip">Переключает карту и рейтинг между регионами (включая Байконур и Сириус) и федеральными округами.</span>
+            </div>
+          </div>
+          <div id="legend" class="legend"></div>
+          <p class="muted map-note">Контуры: <a href="https://github.com/codeforgermany/click_that_hood/blob/main/public/data/russia.geojson">Click That ’Hood</a> и <a href="https://www.geoboundaries.org/api/current/gbOpen/UKR/ADM1/">geoBoundaries UKR ADM1 (2017)</a>, © <a href="https://www.openstreetmap.org/copyright">участники OpenStreetMap</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Подписи и группировка округов взяты из бюджетного отчёта. Дополнительные контуры показывают административные границы и не отражают фактический контроль. Байконур и Сириус показаны точками.</p>
+        </section>
+        <section class="panel ranking" aria-labelledby="rank-heading">
+          <div class="section-top"><div><h2 id="rank-heading">Рейтинг территорий</h2><p id="rank-sub" class="muted"></p></div></div>
+          <label class="visually-hidden" for="rank-sort">Сортировка рейтинга</label>
+          <select id="rank-sort"><option value="desc">По убыванию</option><option value="asc">По возрастанию</option></select>
+          <div id="ranks"></div>
+          <a class="link" href="#table-panel">Вся таблица ↓</a>
+        </section>
+      </div>
+      <section class="panel comparison" id="compare">
+        <div class="section-top"><div><h2 id="compare-heading">Сравнение территорий</h2><p id="compare-description" class="muted">Динамика выбранных показателей по годам для трёх территорий и двух видов доходов.</p></div></div>
+        <div class="compare-tools">
+          <div id="selection" aria-label="Выбранные территории"></div>
+          <label>Добавить территорию <select id="regions"></select></label>
+        </div>
+        <details id="extra-series" class="extra-series">
+          <summary>Добавить показатель</summary>
+          <div class="extra-series-fields">
+          <label>Показатель <select id="other-metric"></select></label>
+          <div class="income-filter"><label>Вид дохода <select id="other-category"></select></label>
+            <details id="other-detail" class="income-picker" hidden><summary aria-label="Второй вид дохода"></summary><div id="other-tree" class="income-menu"></div></details>
+          </div>
+          <button type="button" id="remove-series" class="region-chip" hidden>Убрать второй ряд</button>
+          </div>
+        </details>
+        <p class="muted" id="compare-status" role="status"></p>
+        <div id="trend"></div>
+        <details id="comparison-details"><summary>Значения на графике</summary><div id="comparison-table" class="table-scroll"></div></details>
+      </section>
+      <details class="panel" id="table-panel">
+        <summary>Таблица текущего среза</summary>
+        <div class="table-tools"><label>Найти территорию <input id="table-query" type="search" placeholder="Название территории"></label><button id="export" type="button" class="button outline">Скачать срез CSV</button></div>
+        <div id="table" class="table-scroll"></div>
+      </details>
+      <section class="assistant" id="assistant">
+        <div class="assistant-head"><div><h2>Спросить о доходах</h2><p>Помощник рассчитывает ответы по текущему набору и фильтрам. При желании укажите свой год, территорию или вид дохода.</p></div></div>
+        <form id="ask"><label class="visually-hidden" for="question">Вопрос о бюджетных доходах</label><input id="question" type="search" placeholder="Например, где больше всего поступлений?" required maxlength="600"><button id="question-voice" class="question-voice" type="button" aria-label="Голосовой ввод" title="Голосовой ввод" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button><button class="button peach" type="submit">Спросить ↗</button></form>
+        <p id="question-voice-status" role="status"></p>
+        <div id="answer" aria-live="polite" hidden></div>
+        <details><summary>Какие вопросы можно задать</summary><ul>
+          <li>Найти сумму поступлений по территории, статье и периоду.</li>
+          <li>Найти максимум или минимум, построить рейтинг по объёму, доле или темпу изменения.</li>
+          <li>Сравнить территории, статьи доходов или периоды и рассчитать разницу.</li>
+          <li>Рассчитать долю статьи в общих доходах территории.</li>
+          <li>Показать динамику поступлений и рассчитать изменение к базовому году в рублях или процентах.</li>
+          <li>Узнать, какие виды доходов и годы доступны, и проверить пропуски данных.</li>
+        </ul></details>
+      </section>
+      <footer id="source"></footer>
+      </div>
+    </div>
+  </main>
+  <script type="application/json" id="budget-data">__DATA__</script>
+  <script type="module">/*__APP__*/</script>
+</body>
+</html>

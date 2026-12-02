@@ -5,6 +5,7 @@ import {esc as e,fmt} from './lib.mjs';
 import {budgetData,budgetLegend,budgetMap,budgetMetrics,budgetPeriods,budgetSource,budgetValue,mapData} from './regional-budgets.mjs';
 import {matchesTaxonomy,taxonomyFields} from './taxonomy.mjs';
 import {demoInvestmentDataset,demoSubscriptionActive,investmentId} from './demo-subscription.mjs';
+import {localBudgetMetadata,mountBudgetIncome} from './budget-platform.mjs';
 
 export const geoRoute = '/geoanalytics';
 const budget = {id:'regional-budgets', title:'Бюджеты регионов', materialTitle:'АТРЭ ГеоЭкономика', access:'open'};
@@ -31,7 +32,11 @@ const catalogIds = new Set(['regional-budgets','territories','polymers-countries
   'kz-price-indices','ru-cigarettes-2026','tobacco-countries-h1-2026',investmentId]);
 
 function workspaceDatasets(C, subscribed = false) {
-  return [budget,...datasets(C),demoInvestmentDataset(subscribed)];
+
+  const local = localBudgetMetadata();
+  const budgetEntry = local ? {...budget,title:'Доходы бюджетов субъектов РФ',materialTitle:'Форма 0503317',
+    coverage:local.years.join(', '),local:true} : budget;
+  return [budgetEntry,...datasets(C),demoInvestmentDataset(subscribed)];
 }
 
 function datasetPeriods(d) {
@@ -46,14 +51,18 @@ function datasetViews(d, columns) {
 export function geoVoiceLayers(C, legacyNames = []) {
   return workspaceDatasets(C,demoSubscriptionActive()).map(d=>{
     const budgetSet = isBudget(d);
-    const columns = budgetSet ? budgetMetrics.map(([name,label])=>({name,label})) : numericColumns(d);
+
+    const columns = d.local ? [['amount','Поступления'],['amount','Доходы бюджета'],['share','Доля в доходах территории'],
+      ['growth','Прирост к базовому году'],['delta','Изменение к базовому году'],['structure','Структура']].map(([name,label])=>({name,label})) :
+      budgetSet ? budgetMetrics.map(([name,label])=>({name,label})) : numericColumns(d);
     const legacyId = d.id==='territories' ? 'cod' : d.id;
-    const periods = budgetSet ? Object.entries(budgetPeriods) : datasetPeriods(d);
+    const periods = d.local ? localBudgetMetadata().years.map(year=>[String(year),String(year)]) : budgetSet ? Object.entries(budgetPeriods) : datasetPeriods(d);
     return {
-      id:legacyId,title:d.title,aliases:[legacyNames.find(([id])=>id===legacyId)?.[1],...(datasetKeywords[d.id]||[]),
+      id:legacyId,title:d.title,aliases:[...(d.local?['бюджеты регионов','доходы регионов']:[]),legacyNames.find(([id])=>id===legacyId)?.[1],...(datasetKeywords[d.id]||[]),
         ...(legacyId==='cod'?['энергетика']:[])].filter(Boolean),
       metrics:columns.map(({name,label},i)=>({label,value:legacyId==='cod'?String(i):name})),
-      views:datasetViews(d,columns).map(([id])=>id),
+      views:d.local ? ['map','chart','table'] : datasetViews(d,columns).map(([id])=>id),
+      localBudget:d.local===true,
       periods:periods.length&&!budgetSet ? [...periods,['all','Все периоды'],...(datasetPeriodColumn(d)==='base'?[['all','Все базы']]:[])] : periods,
       access:d.access||'open',
       matchesScope: scope=>matchesTaxonomy(C,d,scope)
@@ -63,7 +72,7 @@ export function geoVoiceLayers(C, legacyNames = []) {
 
 export function geoDatasetSearchEntries(C) {
   return workspaceDatasets(C).filter(item=>catalogIds.has(item.id)).map(item=>{
-    const columns=item.id===budget.id ? budgetMetrics.map(([,label])=>label) : item.columns.map(column=>column.label);
+    const columns=item.local ? ['Доходы','НДФЛ','Налог на прибыль','Безвозмездные поступления','0503317'] : item.id===budget.id ? budgetMetrics.map(([,label])=>label) : item.columns.map(column=>column.label);
     const names=item.id==='territories' ? C.atlas.territories.flatMap(territory=>[territory.name,territory.short]) : [];
     return {
       id:item.id,type:'dataset',title:item.title,
@@ -277,7 +286,7 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
   const requested = canonicalDataset(params.get('dataset'));
   const retained = id => !catalogIds.has(id) && allItems.find(d=>d.id===id&&(!access||d.access===access)&&matchesTaxonomy(C,d,scope));
   const first = available.find(d=>d.id===requested) || retained(requested) || available[0];
-  if (first && first.id!==params.get('dataset') && (requested || scope.sector || scope.topic || access)) {
+  if (first && first.id!==params.get('dataset') && (first.local || requested || scope.sector || scope.topic || access)) {
     params = new URLSearchParams(params);
     params.set('dataset',first.id);
     if (first.id!==requested) {
@@ -291,8 +300,9 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
   if (retainedPeer && isOpen(retainedPeer)) peers.push(retainedPeer);
   const second = isOpen(first||{}) ? peers.find(d=>d.id===beside) : null;
   const navigate = next => { location.hash = geoRoute+(next.size?'?'+next:''); };
+  const liveParams = () => new URLSearchParams(location.hash.split('?')[1]);
   const update = (key,value) => {
-    const next = new URLSearchParams(params);
+    const next = liveParams();
     next.set('dataset',first.id);
     set(next,key,value);
     navigate(next);
@@ -330,23 +340,23 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
     const control = event.target;
     const scopeKey = control.dataset.geoScope || control.dataset.taxonomy;
     if (scopeKey) {
-      const next = new URLSearchParams(params);
+      const next = liveParams();
       set(next,scopeKey,control.value);
       navigate(next);
     } else if (control.dataset.geoKey==='beside') {
-      const next = new URLSearchParams(params);
+      const next = liveParams();
       next.set('dataset',first.id);
       set(next,'beside',control.value);
-      for (const field of fields) next.delete(paramKey(1,field));
+      for (const field of [...fields,'budget-map','budget-level','budget-base','budget-category','budget-question']) next.delete(paramKey(1,field));
       navigate(next);
     } else if (control.dataset.geoKey) update(control.dataset.geoKey,control.value);
   });
   content.addEventListener('click',event=>{
     const control = event.target.closest('[data-geo-dataset]');
     if (!control || control.dataset.geoDataset===first?.id) return;
-    const next = new URLSearchParams(params);
+    const next = liveParams();
     next.set('dataset',control.dataset.geoDataset);
-    for (const field of [...fields,'regions','compare','focus','budgetRegion']) next.delete(field);
+    for (const field of [...fields,'regions','compare','focus','budgetRegion','budget-level','budget-map','budget-base','budget-category','budget-question']) next.delete(field);
     if (next.get('beside')===control.dataset.geoDataset || (control.dataset.geoDataset===investmentId&&!isOpen(investment))) {
       next.delete('beside');
       for (const field of fields) next.delete(paramKey(1,field));
@@ -361,6 +371,12 @@ export function geoanalyticsPage(C,G,params,main,focusId) {
       host.innerHTML = `<header><p class="eyebrow">Платный набор · пример</p><h2>${e(item.title)}</h2></header>
         <div class="note"><strong>Доступ по подписке</strong><p>${lockedHint}</p>
         <a class="text-link" href="#/client">Клиентская зона АТРЭ</a></div>`;
+      return;
+    }
+
+    if (item.local) {
+      mountBudgetIncome(host,params,side);
+      restoreFocus();
       return;
     }
     let data = item;

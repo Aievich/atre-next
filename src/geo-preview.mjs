@@ -1,6 +1,8 @@
 import {esc as e, fmt} from './lib.mjs';
 import {budgetData, budgetSource, mapData, budgetMap, budgetLegend} from './regional-budgets.mjs';
 
+import {localBudgetMetadata,loadBudgetPlatformData} from './budget-platform.mjs';
+
 const maxBytes = 2 * 1024 * 1024;
 const maxRows = 5000;
 const statuses = {actual:'Факт', forecast:'Прогноз', estimate:'Оценка', missing:'Пропуск'};
@@ -58,6 +60,27 @@ async function example(name) {
     ]
   };
   const regions = new Map([['Московская область',23],['Сахалинская область',11]]);
+
+  if (localBudgetMetadata()) {
+    const {income} = await loadBudgetPlatformData();
+    const total = income.categories.findIndex(item=>item.id==='доходы всего');
+    const year = income.checks.at(-1).year;
+    const period = 'Январь–декабрь '+year;
+    const source = 'Форма 0503317 · '+income.checks.at(-1).source;
+    const totals = new Map((income.budgets[0]?.[1] || []).filter(([,y,kind])=>y===year&&kind===total)
+      .map(([index,,,value])=>[income.territories[index].name,value]));
+    const series = [...regions].map(([label,regionCode])=>({
+      id:'region-'+regionCode,label,indicator:'Доходы бюджета',unit:'млрд ₽',regionCode
+    }));
+    return {
+      schemaVersion:1, passport:{id:'budget-example',title:'Доходы бюджетов субъектов РФ · '+year,version:'1',
+        description:'Пример пакета по двум регионам из загруженной бюджетной отчётности.',source},
+      series, observations:series.map(({id,label})=>{
+        const value = totals.get(label) ?? null;
+        return {seriesId:id,period,value:value===null?null:value/1e9,status:value===null?'missing':'actual'};
+      })
+    };
+  }
   const rows = (await budgetData('2025')).filter(row=>regions.has(row.name));
   return {
     schemaVersion:1,
