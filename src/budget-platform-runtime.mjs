@@ -1,9 +1,6 @@
 import {createSpeechSession} from './voice-commands.mjs';
 import {desktopLayout} from './desktop-layout.mjs';
 
-// Budget controls, analysis and atlas from the verified local showcase, mounted in a scoped panel.
-export function initializeBudgetPanel(host, scope, payload, params, signal) {
-let ready=Promise.resolve();
 const total = 'Доходы всего';
 const key = value => String(value).toLowerCase().replaceAll('ё', 'е')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -427,6 +424,102 @@ function answerBudgetAnalysis(query, data, view, explicitYears, selected, territ
 
 }
 
+const rises = /вырос|рост|увелич|поднял/;
+const falls = /упал|сниз|паден|сократ|уменьш/;
+const shareQuestion = /дол[яиюей]|структур/;
+
+function answerBudgetRank(query, data, view, years, category, territories) {
+  if (!/какое место|на каком месте|место .* в рейтинге|позици.*занима|ранг/.test(query)) return null;
+  const [id] = territories;
+  if (!id) return {text:'Назовите территорию, для которой нужно определить место в рейтинге.'};
+  const level = data.territoryMeta?.get(id)?.level;
+  if (level && !['subject','district','other'].includes(level)) return {text:'Выберите отдельный субъект РФ или федеральный округ.'};
+  const scope = [...data.regions.keys()].filter(region=>!level ||
+    (level==='district'?data.territoryMeta.get(region)?.level==='district':
+      ['subject','other'].includes(data.territoryMeta.get(region)?.level)));
+  const year = years.at(-1) ?? view.year;
+  const metric = shareQuestion.test(query) ? 'share' : 'amount';
+  const rows = ranked({...data,rankRegions:scope},year,category,metric);
+  let place = 0;
+  const places = rows.map((row,index)=>{
+    if (!index || row.value!==rows[index-1].value) place=index+1;
+    return place;
+  });
+  const index = rows.findIndex(row=>row.id===id);
+  if (index<0) return {text:`${data.regions.get(id)} · ${period(data,year)}. Нет значения для определения места.`};
+  const above = places.findLastIndex(position=>position<places[index]);
+  const below = places.findIndex(position=>position>places[index]);
+  const indexes = [...new Set([0,above,index,below])].filter(i=>i>=0).sort((a,b)=>a-b);
+  return {
+    text:`${data.regions.get(id)} · ${places[index]}-е место из ${rows.length} · ${data.categories.get(category)} · ${period(data,year)}`,
+    table:answerTable(['Место','Территория',`${measures[metric][0]}, ${measures[metric][1]}`],
+      indexes.map(i=>[answerNumber(places[i]),data.regions.get(rows[i].id)+(i===index?' (запрошенная)':''),answerNumber(rows[i].value)])),
+    note:`Рейтинг по убыванию среди территорий одного уровня. Одинаковым значениям присвоено одно место. Без значения: ${scope.length-rows.length}.`
+  };
+}
+
+function answerBudgetChanges(query,data,view,years,selected,territories) {
+  const count = /скольких|сколько (?:регион|субъект|территор|(?:федеральн\S* )?округ)|количество (?:регион|субъект|территор|округ)/.test(query);
+  const shares = shareQuestion.test(query);
+  const tax = /налог/.test(query);
+  const nationwide = /(?:в|по) (?:всей )?(?:росси[ия]|рф|стран[еы])|общероссий|в целом/.test(query);
+  const taxShares = !count && shares && tax && nationwide && !territories.some(id=>data.territoryMeta?.get(id)?.level!=='country') &&
+    (rises.test(query) || falls.test(query) || /измен|менял/.test(query));
+  if (!taxShares && !(count && (rises.test(query)||falls.test(query)||/измен|менял|остал/.test(query)))) return null;
+  const year = years.length>1 ? Math.max(...years) : years[0] ?? view.year;
+  const base = years.length>1 ? Math.min(...years) : (years.length ? year-1 : view.base ?? year-1);
+  if (year<=base || !comparable(data,year,base)) return {text:`Для сравнения ${base} и ${year} годов нужны данные за два разных периода одинаковой длины.`};
+  const districts = /округ/.test(query);
+  const level = taxShares?'country':districts?'district':'subject';
+  const scope = [...data.regions.keys()].filter(id=>data.territoryMeta?.get(id)?.level===level);
+  if (!scope.length) return {text:'В наборе нет территорий требуемого уровня.'};
+  const allIncome = key(total);
+  const taxGroups = ['01','03','04','05','06','07','08','09'].flatMap(group=>{
+    const id = `0100001${group}00000000000000`;
+    const children = [...data.categoryMeta.values()].filter(item=>item.parent===id).map(item=>item.id);
+    return children.length ? children : [id];
+  });
+  const groups = selected.length ? selected : shares ?
+    (tax ? taxGroups : [...data.categories.keys()].filter(id=>data.categoryMeta?.get(id)?.parent===allIncome))
+      .filter(id=>data.categories.has(id)) : [allIncome];
+  if (!groups.length) return {text:'Для расчёта структуры в наборе нет сопоставимых групп доходов.'};
+  const scale = shares ? 'share' : 'amount';
+  const epsilon = 1e-8;
+  const rising = rises.test(query), falling = falls.test(query);
+  const deltaUnit = shares?'п. п.':'млрд ₽';
+  const unit = shares?'%':'млрд ₽';
+  const matches = value => rising===falling ? (/без измен|не измен|остал/.test(query)?Math.abs(value)<=epsilon:Math.abs(value)>epsilon) :
+    rising ? value>epsilon : value < -epsilon;
+  let comparableCount = 0;
+  const rows = scope.flatMap(id=>{
+    const changes = groups.flatMap(group=>{
+      const before = measure(data,id,base,group,scale), after = measure(data,id,year,group,scale);
+      return before===null || after===null ? [] : [{id,group,before,after,delta:after-before}];
+    });
+    if (changes.length) comparableCount += taxShares?changes.length:1;
+    const significant = changes.filter(row=>matches(row.delta)).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+    return taxShares?significant:significant.slice(0,1);
+  }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const coverage = taxShares?groups.length:scope.length;
+  const window = `${period(data,base)} → ${period(data,year)}`;
+  const direction = rising===falling ? (/без измен|не измен|остал/.test(query)?'без изменений':'с изменением') : rising?'с ростом':'со снижением';
+  const title = taxShares?`Россия · доли налогов в общих доходах · ${window}`:
+    `${districts?'Федеральных округов':'Субъектов РФ'} ${direction}: ${rows.length} из ${comparableCount} сопоставимых · ${window}`;
+  const leading = rows[0];
+  return {
+    text:title,
+    conclusion: taxShares && leading ? sentence(`${data.categories.get(leading.group)} · ${signedAnswer(leading.delta,deltaUnit)}`) :
+      !leading ? (comparableCount?'Подходящих изменений нет.':'Нет сопоставимых значений.') : '',
+    table:answerTable([taxShares?'Налоговая группа':'Территория','Вид дохода',`${base}, ${unit}`,`${year}, ${unit}`,`Изменение, ${deltaUnit}`],
+      rows.slice(0,10).map(row=>[taxShares?data.categories.get(row.group):data.regions.get(row.id),
+        taxShares?'Доля в доходах всего':data.categories.get(row.group),answerNumber(row.before),answerNumber(row.after),answerNumber(row.delta,true)])),
+    note:`Без сопоставимых данных: ${coverage-comparableCount}. Показано до 10 наибольших по модулю изменений.`+
+      (shares?' Доли рассчитаны от строки «Доходы всего» каждого периода.':'')+
+      (shares&&!taxShares?' Для территории показана одна статья с наибольшим подходящим изменением.':'')+
+      (taxShares?' Использована итоговая строка по РФ.':'')
+  };
+}
+
 function answerBudget(question, data, view) {
   question = normalizeBudgetQuestion(question);
   const query = key(question), unit = metric => measures[metric][1];
@@ -466,7 +559,7 @@ function answerBudget(question, data, view) {
   if (!selected.length && /(?:^| )(?:ндфл|ндпи|ндс|акциз\S*|налог на\S*|налога на)(?: |$)/.test(query)) {
     return unavailable('Такой вид доходов не найден. Посмотрите список «Какие виды доходов доступны?».');
   }
-  if (!selected.length && /всего доходов|общие доходы|доходы всего|доходов бюджета/.test(query)) {
+  if (!selected.length && /всего доходов|все доходы|по всем доходам|общие доходы|доходы всего|доходов бюджета/.test(query)) {
     if (!data.categories.has(key(total))) return unavailable('В наборе отсутствует строка «Доходы всего».');
     selected.push(key(total));
   }
@@ -483,6 +576,9 @@ function answerBudget(question, data, view) {
     [view.category, !structure && (trending || /сравн.*видов/.test(query)) ? view.other : ''].filter(Boolean);
   const [kind] = kinds;
   const territories = requestedRegions(question, data);
+  const extended = answerBudgetRank(query,data,view,explicitYears,kind,territories) ||
+    answerBudgetChanges(query,data,view,explicitYears,selected,territories);
+  if (extended) return extended;
   const analysis = answerBudgetAnalysis(query,data,view,explicitYears,selected,territories);
   if (analysis) return analysis;
   const year = explicitYears.at(-1) ?? view.year;
@@ -612,6 +708,153 @@ function answerBudget(question, data, view) {
 }
 
 
+const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
+  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]);
+
+function openBudgetStorage() {
+  return new Promise(resolve => {
+    try {
+      const request = window.indexedDB.open('atre-income-periods', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('budgets');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = request.onblocked = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+
+function packBudget(income,index,extension) {
+  const values = new Map(), regions = new Map(), categories = new Map();
+  const periods = new Map();
+  for (const [territory,year,item,value] of income.budgets[index][1]) {
+    const name = income.territories[territory].name, region = regionKey(name);
+    const {id,label} = income.categories[item];
+    regions.set(region,name); categories.set(id,incomeTitle(label)); periods.set(year,12);
+    const record = [region,year,id].join('|');
+    if (values.has(record)) throw Error('Повтор кода дохода: ' + record);
+    values.set(record,value);
+  }
+  const territoryMeta = new Map(income.territories.map(meta=>[regionKey(meta.name),meta]));
+  const categoryMeta = new Map(income.categories.map(meta=>[meta.id,meta]));
+  const metadata = new Map([...categoryMeta, ...(extension?.metadata || [])]);
+  for (const [year, months] of extension?.periods || []) periods.set(year,months);
+  for (const record of extension?.values.keys() || []) {
+    const [region,,id] = record.split('|');
+    regions.set(region,territoryMeta.get(region).name);
+    categories.set(id,incomeTitle(metadata.get(id).label));
+  }
+  return {regions,categories,periods,years:[...periods.keys()].sort((a,b)=>a-b),categoryMeta:metadata,territoryMeta,sources:new Set([
+    'Форма 0503317 · ' + income.checks.map(item=>`${item.year} (${item.source})`).join(', ') +
+    ' · Атрибуция Федеральному казначейству требует подтверждения по паспорту загрузки.',
+    ...(extension?.sources || [])
+  ]),get:(region,year,id)=>{
+    const record = [region,year,id].join('|');
+    return (extension?.values.has(record) ? extension.values.get(record) : values.get(record)) ?? null;
+  }};
+}
+
+function incomeTitle(label) {
+  if (label !== label.toLocaleUpperCase('ru')) return label;
+  const acronyms = /\b[A-Z]{2,}\b|(?<![А-ЯЁ])(?:НДФЛ|НДПИ|НДС|УСН|ПСН|ЕСХН|ЕНВД|РФ|ОСАГО)(?![А-ЯЁ])/g;
+  const lowered = label.toLocaleLowerCase('ru');
+  const capitals = new Set([...label.matchAll(acronyms)].flatMap(match =>
+    Array.from({length:match[0].length},(_,i)=>match.index+i)));
+  return [...lowered].map((char,i)=>i===0 || capitals.has(i) ? char.toLocaleUpperCase('ru') : char).join('');
+}
+
+function table(headers, rows, headerCells) {
+  return `<table><thead><tr>${headerCells ?? headers.map(name => `<th scope="col">${escape(name)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row => '<tr>' + row.map((cell, i) => `<td class="${i ? 'number' : ''}">${escape(cell)}</td>`).join('') + '</tr>').join('')}</tbody></table>`;
+}
+
+function answerTableContent({headers,rows}, sort) {
+  const numeric = headers.map((_,column)=>rows.some(row=>row[column]?.value !== undefined));
+  const sorted = sort ? rows.toSorted((a,b)=>{
+    const first = a[sort.column].value, second = b[sort.column].value;
+    if (first===null || second===null) return Number(first===null)-Number(second===null);
+    return sort.ascending ? first-second : second-first;
+  }) : rows;
+  const headerCells = headers.map((label,column)=>{
+    if (rows.length<2 || !numeric[column]) return '<th scope="col">'+escape(label)+'</th>';
+    const active = sort?.column===column;
+    const ascending = active && sort.ascending;
+    const next = active && !ascending ? 'по возрастанию' : 'по убыванию';
+    return '<th scope="col"'+(active?' aria-sort="'+(ascending?'ascending':'descending')+'"':'')+'>'+
+      '<button type="button" class="slice-sort" data-answer-column="'+column+'" aria-label="'+
+      escape(label+'. Сортировать '+next)+'">'+escape(label)+
+      '<span class="slice-sort-icons" aria-hidden="true"><span'+(ascending?' class="active"':'')+'>↑</span><span'+
+      (active&&!ascending?' class="active"':'')+'>↓</span></span></button></th>';
+  }).join('');
+  return table(headers,sorted.map(row=>row.map(cell=>cell?.text ?? cell)),headerCells);
+}
+
+function renderAnswerTable(model) {
+  const {title} = model;
+  return '<div class="table-scroll answer-table" tabindex="0" role="region" aria-label="'+
+    escape(title || 'Результаты запроса')+'">'+(title?'<h3>'+escape(title)+'</h3>':'')+answerTableContent(model)+'</div>';
+}
+
+function bindAnswerTableSort(container, model) {
+  let sort;
+  container.addEventListener('click', event=>{
+    const button = event.target.closest('[data-answer-column]');
+    if (!button) return;
+    const column = Number(button.dataset.answerColumn);
+    sort = {column,ascending:sort?.column===column && !sort.ascending};
+    const updated = answerTableContent(model, sort);
+    container.querySelector('table').outerHTML = updated;
+    container.querySelector('[data-answer-column="'+column+'"]').focus({preventScroll:true});
+  });
+}
+export function budgetAnswerMarkup(result, conclusionFirst = true) {
+  const periodLabel = result.periodLabel ? '<span class="answer-period">'+escape(result.periodLabel)+' · </span>' : '';
+  const conclusion = result.conclusion ? '<p class="answer-conclusion"><strong>Вывод.</strong> '+periodLabel+escape(result.conclusion)+'</p>' : '';
+  return '<strong>'+escape(result.text)+'</strong>'+
+    (conclusionFirst?conclusion:'')+
+    (result.lines?.length?'<ul>'+result.lines.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':'')+
+    (result.table?.rows.length?renderAnswerTable(result.table):'')+
+    (result.note?'<p class="muted">'+escape(result.note)+'</p>':'')+
+    (result.reference?.rows.length?renderAnswerTable(result.reference)+'<p class="muted">'+escape(result.referenceNote)+'</p>':'')+
+    (conclusionFirst?'':conclusion);
+}
+
+export function bindBudgetAnswerTables(root, result) {
+  const tables = [result.table,result.reference].filter(model=>model?.rows.length);
+  root.querySelectorAll('.answer-table').forEach((container,index)=>bindAnswerTableSort(container,tables[index]));
+}
+
+export async function answerPackedBudget(income, question, params) {
+  const preferred = income.budgets.findIndex(([label])=>label==='консолидированный бюджет субъекта Российской Федерации');
+  const index = Math.max(0,preferred);
+  const storage = await openBudgetStorage();
+  const extension = storage && await new Promise(resolve=>{
+    const request = storage.transaction('budgets','readonly').objectStore('budgets').get(index);
+    request.onsuccess = ()=>resolve(request.result);
+    request.onerror = ()=>resolve(null);
+  }).finally(()=>storage.close());
+  const data = packBudget(income,index,extension);
+  const year = data.years.includes(Number(params.get('period'))) ? Number(params.get('period')) : data.years.at(-1);
+  const requestedCategory = key(params.get('budget-category')||'');
+  const category = [...data.categories].find(([id,label])=>
+    id===requestedCategory || key(label)===requestedCategory ||
+    (requestedCategory==='ндфл' && key(label)==='налог на доходы физических лиц'))?.[0] || key(total);
+  const query = key(params.get('filter')||'');
+  const level = params.get('budget-level') || 'subject';
+  const names = [...data.regions].filter(([,label])=>key(label).includes(query)).map(([id])=>id);
+  data.rankRegions = names.filter(id=>{
+    const actual = data.territoryMeta.get(id)?.level;
+    return actual===level || (level==='subject' && actual==='other');
+  });
+  const regions = query && names.length===1 ? names : ['москва','санкт петербург'].filter(id=>data.regions.has(id));
+  const requestedBase = Number(params.get('budget-base'));
+  const base = data.years.includes(requestedBase) && requestedBase<year ? requestedBase : data.years.findLast(item=>item<year);
+  const result = answerBudget(question,data,{year,category,regions,base,metric:'amount',other:''});
+  return {...result,sources:[...data.sources]};
+}
+
+// Budget controls, analysis and atlas from the verified local showcase, mounted in a scoped panel.
+export function initializeBudgetPanel(host, scope, payload, params, signal) {
+let ready=Promise.resolve();
 const decoder = new TextDecoder();
 function zipEntries(buffer) {
   const view = new DataView(buffer);
@@ -727,6 +970,7 @@ desktopLayout(panelMain, signal, ({insert,move}) => {
   }
   if (host.staffImport) move(scope.querySelector('.import-help'),loadBox);
   move($('kpis'),budgetView,extras);
+  move(scope.querySelector('.budget-result-passport'),budgetView,$('kpis'));
   const toolbar = insert(budgetView,'<div class="budget-map-toolbar"></div>',$('atlas-home'));
   move(scope.querySelector('.version-switch'),toolbar);
   move(scope.querySelector('.budget-panel-links'),toolbar);
@@ -775,8 +1019,6 @@ function labelMapToggle() {
   toggle.title = 'Вариант визуализации: '+next;
   toggle.setAttribute('aria-label',toggle.title);
 }
-const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
-  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]);
 const option = (value, text) => `<option value="${escape(value)}">${escape(text)}</option>`;
 const {geometry, districts, points, income, countries} = payload;
 const positive = ['#d9e8e5', '#b0cfcf', '#77adb6', '#3c8294', '#145976'];
@@ -880,17 +1122,6 @@ function mergeBudgetExtension(previous, addition) {
   return {periods,values,metadata,sources:new Set([...(previous?.sources || []),...addition.sources])};
 }
 
-function openBudgetStorage() {
-  return new Promise(resolve => {
-    try {
-      const request = window.indexedDB.open('atre-income-periods', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('budgets');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = request.onblocked = () => resolve(null);
-    } catch { resolve(null); }
-  });
-}
-
 let budgetStorage;
 function saveBudgetExtension(addition) {
   const {index} = addition;
@@ -922,34 +1153,7 @@ function updateBudgetTitle() {
   $('dataset-picker').querySelector('[value="income"]').textContent = mapLabel(`${budgetTitle} · ${start === end ? start : start+'–'+end}`);
 }
 
-function packedBudget(index) {
-  const values = new Map(), regions = new Map(), categories = new Map();
-  const periods = new Map();
-  for (const [territory,year,item,value] of income.budgets[index][1]) {
-    const name = income.territories[territory].name, region = regionKey(name);
-    const {id,label} = income.categories[item];
-    regions.set(region,name); categories.set(id,incomeTitle(label)); periods.set(year,12);
-    const record = [region,year,id].join('|');
-    if (values.has(record)) throw Error('Повтор кода дохода: ' + record);
-    values.set(record,value);
-  }
-  const extension = budgetAdditions.get(index);
-  const metadata = new Map([...categoryMeta, ...(extension?.metadata || [])]);
-  for (const [year, months] of extension?.periods || []) periods.set(year,months);
-  for (const record of extension?.values.keys() || []) {
-    const [region,,id] = record.split('|');
-    regions.set(region,territoryMeta.get(region).name);
-    categories.set(id,incomeTitle(metadata.get(id).label));
-  }
-  return {regions,categories,periods,years:[...periods.keys()].sort((a,b)=>a-b),categoryMeta:metadata,territoryMeta,sources:new Set([
-    'Форма 0503317 · ' + income.checks.map(item=>`${item.year} (${item.source})`).join(', ') +
-    ' · Атрибуция Федеральному казначейству требует подтверждения по паспорту загрузки.',
-    ...(extension?.sources || [])
-  ]),get:(region,year,id)=>{
-    const record = [region,year,id].join('|');
-    return (extension?.values.has(record) ? extension.values.get(record) : values.get(record)) ?? null;
-  }};
-}
+const packedBudget = index=>packBudget(income,index,budgetAdditions.get(index));
 function activeRegions() {
   if (!incomeActive) return [...data.regions.keys()];
   const level = $('territory-level').value;
@@ -959,14 +1163,6 @@ function activeRegions() {
     const actual = territoryMeta.get(id)?.level;
     return actual === level || (level === 'subject' && actual === 'other');
   });
-}
-function incomeTitle(label) {
-  if (label !== label.toLocaleUpperCase('ru')) return label;
-  const acronyms = /\b[A-Z]{2,}\b|(?<![А-ЯЁ])(?:НДФЛ|НДПИ|НДС|УСН|ПСН|ЕСХН|ЕНВД|РФ|ОСАГО)(?![А-ЯЁ])/g;
-  const lowered = label.toLocaleLowerCase('ru');
-  const capitals = new Set([...label.matchAll(acronyms)].flatMap(match =>
-    Array.from({length:match[0].length},(_,i)=>match.index+i)));
-  return [...lowered].map((char,i)=>i===0 || capitals.has(i) ? char.toLocaleUpperCase('ru') : char).join('');
 }
 function displayCategory(id) {
   const meta = incomeActive && data.categoryMeta.get(id);
@@ -1488,10 +1684,6 @@ $('remove-series').onclick = () => {
   $('extra-series').querySelector('summary').focus();
 };
 
-function table(headers, rows, headerCells) {
-  return `<table><thead><tr>${headerCells ?? headers.map(name => `<th scope="col">${escape(name)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(row => '<tr>' + row.map((cell, i) => `<td class="${i ? 'number' : ''}">${escape(cell)}</td>`).join('') + '</tr>').join('')}</tbody></table>`;
-}
 function sliceColumns() {
   const definitions = view.metric==='structure'?[[view.category,'amount']]:comparisonDefinitions();
   return definitions.map(([category,metric])=>({
@@ -1547,6 +1739,15 @@ function draw() {
   $('dataset').innerHTML = `<strong>${fileName ? escape(fileName) : budgetTitle + ' · форма 0503317'}</strong>
     <span>${data.regions.size} территорий · ${data.years.length} периода · ${data.categories.size} вида дохода</span>`;
   const rows = slice();
+  const metric = measures[view.metric==='structure'?'share':view.metric];
+  $('budget-passport').textContent = [
+    'Источник · '+(fileName||'форма 0503317'),
+    'Период · '+period(data,view.year),
+    'Вид дохода · '+data.categories.get(view.category),
+    'Единица · '+metric[1],
+    'Охват · '+rows.length+' из '+activeRegions().length+' территорий со значением',
+    'Ограничения · пропуски выделены отдельно. Темпы рассчитываются для сопоставимых периодов с положительной базой.'
+  ].join(' · ');
   renderMap(new Map(rows.map(({id, value}) => [id, value])));
   if (['delta', 'growth'].includes(view.metric) && !comparable(data, view.year, view.base)) {
     $('map-sub').textContent = view.base ? 'Периоды разной длины. Для расчёта нужен сопоставимый базовый год.' :
@@ -1609,6 +1810,14 @@ scope.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener(
   scale = {in: Math.min(4, scale * 1.5), out: Math.max(1, scale / 1.5), reset: 1}[button.dataset.zoom];
   mapZoom();
 }));
+$('map').addEventListener('wheel',event=>{
+  if (!panelMain.classList.contains('desktop-layout') || event.ctrlKey || !event.deltaY) return;
+  const next = Math.max(1,Math.min(4,scale*(event.deltaY<0?1.2:1/1.2)));
+  if (next===scale) return;
+  event.preventDefault();
+  scale=next;
+  mapZoom();
+},{passive:false});
 $('selection').addEventListener('click', event => setRegion(event.target.dataset.remove, true));
 $('regions').addEventListener('change', event => setRegion(event.target.value));
 $('rank-query').addEventListener('input', () => renderRanking(slice()));
@@ -1674,61 +1883,12 @@ $('reset').addEventListener('click', () => {
 });
 
 
-function answerTableContent({headers,rows}, sort) {
-  const numeric = headers.map((_,column)=>rows.some(row=>row[column]?.value !== undefined));
-  const sorted = sort ? rows.toSorted((a,b)=>{
-    const first = a[sort.column].value, second = b[sort.column].value;
-    if (first===null || second===null) return Number(first===null)-Number(second===null);
-    return sort.ascending ? first-second : second-first;
-  }) : rows;
-  const headerCells = headers.map((label,column)=>{
-    if (rows.length<2 || !numeric[column]) return '<th scope="col">'+escape(label)+'</th>';
-    const active = sort?.column===column;
-    const ascending = active && sort.ascending;
-    const next = active && !ascending ? 'по возрастанию' : 'по убыванию';
-    return '<th scope="col"'+(active?' aria-sort="'+(ascending?'ascending':'descending')+'"':'')+'>'+
-      '<button type="button" class="slice-sort" data-answer-column="'+column+'" aria-label="'+
-      escape(label+'. Сортировать '+next)+'">'+escape(label)+
-      '<span class="slice-sort-icons" aria-hidden="true"><span'+(ascending?' class="active"':'')+'>↑</span><span'+
-      (active&&!ascending?' class="active"':'')+'>↓</span></span></button></th>';
-  }).join('');
-  return table(headers,sorted.map(row=>row.map(cell=>cell?.text ?? cell)),headerCells);
-}
-
-function renderAnswerTable(model) {
-  const {title} = model;
-  return '<div class="table-scroll answer-table" tabindex="0" role="region" aria-label="'+
-    escape(title || 'Результаты запроса')+'">'+(title?'<h3>'+escape(title)+'</h3>':'')+answerTableContent(model)+'</div>';
-}
-
-function bindAnswerTableSort(container, model) {
-  let sort;
-  container.addEventListener('click', event=>{
-    const button = event.target.closest('[data-answer-column]');
-    if (!button) return;
-    const column = Number(button.dataset.answerColumn);
-    sort = {column,ascending:sort?.column===column && !sort.ascending};
-    const updated = answerTableContent(model, sort);
-    container.querySelector('table').outerHTML = updated;
-    container.querySelector('[data-answer-column="'+column+'"]').focus({preventScroll:true});
-  });
-}
 $('ask').addEventListener('submit', event => {
   event.preventDefault();
   const result = answerBudget($('question').value, data, view);
 
-  const periodLabel = result.periodLabel ? '<span class="answer-period">'+escape(result.periodLabel)+' · </span>' : '';
-  const conclusion = result.conclusion ? '<p class="answer-conclusion"><strong>Вывод.</strong> '+periodLabel+escape(result.conclusion)+'</p>' : '';
-  $('answer').innerHTML = '<strong>'+escape(result.text)+'</strong>'+
-    (panelMain.classList.contains('desktop-layout')?conclusion:'')+
-    (result.lines?.length?'<ul>'+result.lines.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':'')+
-    (result.table?.rows.length?renderAnswerTable(result.table):'')+
-    (result.note?'<p class="muted">'+escape(result.note)+'</p>':'')+
-    (result.reference?.rows.length?renderAnswerTable(result.reference)+'<p class="muted">'+escape(result.referenceNote)+'</p>':'')+
-    (panelMain.classList.contains('desktop-layout')?'':conclusion);
-
-  const tables = [result.table,result.reference].filter(model=>model?.rows.length);
-  $('answer').querySelectorAll('.answer-table').forEach((container,index)=>bindAnswerTableSort(container,tables[index]));
+  $('answer').innerHTML = budgetAnswerMarkup(result,panelMain.classList.contains('desktop-layout'));
+  bindBudgetAnswerTables($('answer'),result);
   $('answer').hidden = false;
 });
 const voiceButton = $('question-voice');
@@ -2085,6 +2245,14 @@ const testAtlas = (() => {
     $('territory-level').dispatchEvent(new Event('change'));
   };
   $('test-atlas-sort').onchange=()=>renderList(rowsForAtlas());
+  svg.addEventListener('wheel',event=>{
+    if (!panelMain.classList.contains('desktop-layout') || event.ctrlKey || !event.deltaY) return;
+    const next = Math.max(1,Math.min(4,state.zoom*(event.deltaY<0?1.2:1/1.2)));
+    if (next===state.zoom) return;
+    event.preventDefault();
+    state.zoom=next;
+    schedule();
+  },{passive:false});
   $('test-atlas-query').oninput=()=>renderList(rowsForAtlas());
   $('test-atlas-list').onclick=event=>{
     const button=event.target.closest('[data-test-row]');

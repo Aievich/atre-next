@@ -1,3 +1,4 @@
+import {teamProfiles} from './team-profiles.mjs';
 import {esc as e} from './lib.mjs';
 import {aboutNav,projectCards} from './agency-expertise.mjs';
 
@@ -40,7 +41,7 @@ const requestKinds = new Map([
 
 export function consultingRequestPage(main,params,question='') {
   main.innerHTML = `<div class="container agency-page">
-    <header class="page-heading"><div><h1>Спросить АТРЭ</h1><p class="lead">Задайте вопрос или опишите работу, которую хотите заказать.</p></div></header>
+    <header class="page-heading"><div><h1>Написать команде АТРЭ</h1><p class="lead">Задайте вопрос или опишите работу, которую хотите заказать.</p></div></header>
     <div class="agency-split">
       <section class="agency-panel"><h2>Контакты</h2><p><a href="mailto:info@agencytde.ru">info@agencytde.ru</a></p><p>${phone}</p>
         <p><a href="#/topics">Практики АТРЭ</a> · <a href="#/about/projects">Проектный опыт</a></p></section>
@@ -50,12 +51,13 @@ export function consultingRequestPage(main,params,question='') {
           <label>Ваше имя<input name="name" required maxlength="100" autocomplete="name"></label>
           <label>Организация (необязательно)<input name="organization" maxlength="120" autocomplete="organization"></label>
           <label>Электронная почта для ответа<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-          <label>Тема<input name="subject" required maxlength="120"></label>
-          <label>Вопрос или описание задачи<textarea name="question" rows="5" required maxlength="1800">${e(question)}</textarea></label>
-          <label>Желаемый срок (необязательно)<input name="deadline" maxlength="100"></label>
-          <div class="actions"><button type="submit" class="button dark">Отправить запрос</button>
+          <label><span data-request-subject>Тема</span><input name="subject" required maxlength="120"></label>
+          <label><span data-request-question>Вопрос</span><textarea name="question" rows="5" required maxlength="1800">${e(question)}</textarea></label>
+          <label data-request-deadline>Желаемый срок (необязательно)<input name="deadline" maxlength="100"></label>
+          <div class="actions"><button type="submit" class="button dark">Сохранить запрос на сервере</button>
+            <button type="button" data-consulting-draft class="button secondary">Сохранить черновик</button>
             <button type="button" data-consulting-mail class="button secondary">Открыть шаблон письма</button></div>
-          <p class="caption">В локальной версии форма сохраняет обращение в журнале сервера. Для отправки по электронной почте откройте шаблон и отправьте письмо из почтовой программы.</p>
+          <p class="caption">Черновик доступен до закрытия вкладки. Сохранение на локальном сервере добавляет запрос в журнал. Чтобы отправить письмо команде АТРЭ, откройте шаблон и отправьте его из почтовой программы.</p>
           <p role="status" data-consulting-status></p>
         </form>
       </section>
@@ -63,6 +65,34 @@ export function consultingRequestPage(main,params,question='') {
   </div>`;
   const form = main.querySelector('#consulting-request');
   const status = form.querySelector('[data-consulting-status]');
+  const {kind,subject,deadline} = form.elements;
+  const draftKey = 'atre-consulting-draft';
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (draft && !question && !params.has('kind')) {
+      for (const field of form.querySelectorAll('[name]')) field.value = draft[field.name] ?? '';
+    }
+  } catch {}
+  function updateFields() {
+    const labels = {
+      question:['Тема вопроса','Ваш вопрос'],
+      consulting:['Тема консультации','Задача и ожидаемый результат'],
+      research:['Тема исследования','Что нужно исследовать и какой результат ожидается']
+    };
+    const [title,description] = labels[kind.value] || labels.question;
+    form.querySelector('[data-request-subject]').textContent = title;
+    form.querySelector('[data-request-question]').textContent = description;
+    deadline.disabled = kind.value==='question';
+    form.querySelector('[data-request-deadline]').hidden = deadline.disabled;
+  }
+  kind.addEventListener('change',updateFields);
+  updateFields();
+  form.querySelector('[data-consulting-draft]').onclick = () => {
+    try {
+      sessionStorage.setItem(draftKey,JSON.stringify(Object.fromEntries(new FormData(form))));
+      status.textContent = 'Черновик сохранён в этой вкладке.';
+    } catch { status.textContent = 'Хранилище черновиков недоступно.'; }
+  };
   form.querySelector('[data-consulting-mail]').onclick = () => {
     const {kind,name,organization,email,subject,question,deadline} = Object.fromEntries(new FormData(form));
     const body = [requestKinds.get(kind),name,organization,email,question,deadline&&'Желаемый срок: '+deadline].filter(Boolean);
@@ -85,6 +115,8 @@ export function consultingRequestPage(main,params,question='') {
       const {id} = await response.json();
       if (!id) throw Error('Missing request number');
       form.reset();
+      updateFields();
+      try { sessionStorage.removeItem(draftKey); } catch {}
       status.textContent = 'Запрос сохранён на локальном сервере. Номер: '+id;
     } catch {
       status.textContent = 'Форма сейчас не может сохранить запрос. Введённые данные остались на странице. Можно открыть шаблон письма.';
@@ -163,8 +195,28 @@ function teamCards(data, people) {
     <div class="agency-portrait${id==='onishchenko'?' agency-portrait-director':''}">
       <img src="${e(data.portraits[id].href)}" alt="" width="160" height="160" loading="lazy">
     </div>
-    <div><h3>${e(name)}</h3><p class="agency-role">${e(role)}</p><p>${e(focus)}</p></div>
+    <div><h3><button type="button" class="text-button team-profile-open" data-team-profile="${id}">${e(name)}</button></h3><p class="agency-role">${e(role)}</p><p>${e(focus)}</p></div>
     </article>`).join('')}</div>`;
+}
+
+function bindTeamProfiles(main,data) {
+  main.insertAdjacentHTML('beforeend','<dialog class="team-profile-dialog" aria-labelledby="team-profile-title"></dialog>');
+  const dialog = main.querySelector('.team-profile-dialog');
+  for (const button of main.querySelectorAll('[data-team-profile]')) {
+    button.onclick = () => {
+      const [id,name,role,focus] = team.find(person=>person[0]===button.dataset.teamProfile);
+      const profile = teamProfiles[id];
+      dialog.innerHTML = `<form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button></form>
+        <img src="${e(data.portraits[id].href)}" alt="" width="120" height="120">
+        <h2 id="team-profile-title">${e(name)}</h2><p class="agency-role">${e(profile?.role||role)}</p>
+        ${(profile?.paragraphs||[]).map(paragraph=>`<p>${e(paragraph)}</p>`).join('')}
+        ${profile ? profile.sections.map(([title,items])=>`<section><h3>${e(title)}</h3><ul>${items.map(item=>`<li>${e(item)}</li>`).join('')}</ul></section>`).join('') :
+          `<h3>Экспертиза</h3><p>${e(focus)}</p>`}
+        <p class="caption">${profile?'Источник · карточка команды АТРЭ, предоставленный скриншот':
+          'Источник · презентация «АТРЭ. Опыт и команда», слайд '+e(data.portraits[id].slide)}</p>`;
+      dialog.showModal();
+    };
+  }
 }
 
 export function teamPage(main,data) {
@@ -172,6 +224,7 @@ export function teamPage(main,data) {
     <header class="page-heading"><div><h1>Команда АТРЭ</h1><p class="lead">Опыт консалтинга, науки, государственного управления и крупного бизнеса.</p></div></header>
     ${teamCards(data,team)}
   </div>`;
+  bindTeamProfiles(main,data);
 }
 
 function partnerLogo(item, showName) {
@@ -228,6 +281,7 @@ export function aboutPage(main,data,projects) {
     <section class="agency-section agency-panel"><h2>Контакты</h2><p>${phone} · <a href="mailto:info@agencytde.ru">info@agencytde.ru</a></p><p>Москва, Газетный переулок, д. 3–5, стр. 1</p><p>${outbound('https://t.me/agencytde','Telegram АТРЭ')} · <a href="#/media">Пресс-служба</a></p></section>
   </div>`;
   const pause = main.querySelector('[data-partner-pause]');
+  bindTeamProfiles(main,data);
   const ticker = main.querySelector('#agency-partner-ticker');
   pause?.addEventListener('click',()=>{
     pause.textContent = ticker.toggleAttribute('data-paused') ? 'Продолжить' : 'Пауза';

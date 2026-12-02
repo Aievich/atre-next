@@ -277,6 +277,13 @@ function renderPanel(host,d,slice,side,params,tobacco) {
     <div class="geo-view-tabs" role="group" aria-label="Представление: ${e(d.title)}">${slice.supported.map(([view,label])=>
       `<button type="button" id="${id(view)}" data-geo-view="${view}" aria-pressed="${view===slice.view}">${label}</button>`).join('')}</div>
     <div class="geo-visual" data-geo-visual></div><p class="caption" data-map-status role="status"></p>
+    <dl class="geo-result-passport">
+      <div><dt>Источник</dt><dd>${source(d.sourceHref,d.sourcePage?'PDF, с. '+d.sourcePage:d.sourceName||d.materialTitle||'Исходный набор')}</dd></div>
+      <div><dt>${slice.label==='base'?'База сравнения':'Период'}</dt><dd>${e(slice.period||d.coverage||'По строкам таблицы')}</dd></div>
+      <div><dt>Единицы</dt><dd>${e([...new Set(slice.columns.map(column=>column.unit).filter(Boolean))].join(', ')||'Указаны в таблице')}</dd></div>
+      <div><dt>Охват</dt><dd>${slice.rows.length} из ${d.rows.length} строк</dd></div>
+      ${d.limitations[0]||d.id==='territories'?`<div><dt>Ограничения</dt><dd>${e(d.limitations[0]||'Пять территорий исходного прогноза. Точки на карте обозначают территории. Изменения темпов не равны дефициту мощности.')}</dd></div>`:''}
+    </dl>
     <footer class="geo-panel-footer">
       <div class="actions"><button type="button" class="button secondary" data-geo-export="csv">CSV ↓</button>
         <button type="button" class="button secondary" data-geo-export="json">JSON ↓</button>

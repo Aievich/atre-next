@@ -333,3 +333,9 @@
 @media (max-width: 420px) {
   .home-entry .task-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.news-featured { background:#e9f1ef; padding:clamp(20px,4vw,48px); border:1px solid #cbdadd; margin-bottom:24px; }
+.news-featured h2 { font-size:clamp(25px,3vw,40px); }
+.news-compact-feed { margin-bottom:64px; }
+.news-compact-feed .news-list-entry { padding:14px 0; border-bottom:1px solid #ccdadd; }
+.news-compact-feed :is(h2,p) { margin:0; }
+.news-compact-feed h2 { font-size:19px; }

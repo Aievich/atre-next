@@ -122,7 +122,18 @@ export function aboutNav(active) {
     `<a href="${id==='about'?'#/about':'#/about/'+id}"${id===active?' aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
 }
 
-export function projectCards(items) {
+export function projectTitleParts(project) {
+  const match = project.title.match(/^(.*) \(([^()]+)\)$/);
+  return match ? {task:match[1],client:match[2]} : {task:project.title,client:''};
+}
+
+export function projectCards(items, catalog=false) {
+  if (catalog) return `<div class="agency-project-list">${items.map(project=>{
+    const {task,client} = projectTitleParts(project);
+    return `<article class="agency-panel agency-project"><div><p class="caption">Заказчик</p><p>${e(client||'Сведения отсутствуют')}</p></div>
+      <div><p class="caption">Задача</p><h3>${link(projectHref(project.id),task)}</h3>
+      <p class="caption">${e(project.sectors.map(sectorName).join(' · '))}</p></div></article>`;
+  }).join('')}</div>`;
   return `<div class="agency-grid">${items.map(p=>`<article class="agency-panel agency-project">
     <h3>${link(projectHref(p.id),p.title)}</h3>
     ${p.sectors.length?`<p class="caption">${e(p.sectors.map(sectorName).join(' · '))}</p>`:''}
@@ -155,7 +166,7 @@ export function projectsPage(main,corpus,data,projects,params) {
       <button type="submit" class="button dark">Найти</button>
     </form>
     <p class="caption" role="status">Найдено проектов: ${rows.length}</p>
-    ${rows.length ? projectCards(rows.slice((page-1)*pageSize,page*pageSize)):'<p class="empty">По выбранным фильтрам проектов нет.</p>'}
+    ${rows.length ? projectCards(rows.slice((page-1)*pageSize,page*pageSize),true):'<p class="empty">По выбранным фильтрам проектов нет.</p>'}
     ${lastPage>1?`<nav class="agency-pagination" aria-label="Страницы проектного опыта">
       ${page>1?link(pageUrl(page-1),'Назад','button secondary'):''}<span>Страница ${page} из ${lastPage}</span>
       ${page<lastPage?link(pageUrl(page+1),'Далее','button secondary'):''}</nav>`:''}

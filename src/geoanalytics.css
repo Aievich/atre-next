@@ -174,3 +174,6 @@ a.staff-import { margin-top: 16px; background: #f3d9c4; border: 1px solid #c8875
   .geo-catalog-list { max-height: 230px; }
   .geo-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
 }
+.geo-result-passport { display:flex; flex-wrap:wrap; gap:10px 24px; padding:12px; background:#eef4f3; font-size:13px; }
+.geo-result-passport dt { font-weight:700; }
+.geo-result-passport dd { margin:2px 0 0; }

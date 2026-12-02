@@ -338,3 +338,31 @@
   .consulting-hero { grid-template-columns: minmax(0, 1fr); }
   .consulting-services .section-title { align-items: flex-start; }
 }
+.ask-page.container > .page-heading { padding:24px 0 12px; margin:0; }
+.ask-page.container > .page-heading h1 { font-size:clamp(28px,3vw,36px); margin:0; }
+.ask-page.container > .page-heading .eyebrow:empty { display:none; }
+.ask-page.container > .page-heading .lead { margin:8px 0 0; }
+.ask-page .ask-modes { margin-bottom:12px; }
+.ask-page [data-request-deadline][hidden] { display:none; }
+.chat-budget-answer .answer-table { margin:12px 0; }
+.chat-budget-answer .slice-sort { display:inline-flex; gap:5px; align-items:center; }
+.chat-budget-answer .slice-sort-icons { display:inline-flex; gap:2px; opacity:.65; }
+.chat-budget-answer .slice-sort-icons .active { color:#145976; font-weight:800; }
+.team-profile-open { font:inherit; text-align:left; }
+.team-profile-dialog img { border-radius:50%; object-fit:cover; }
+.team-profile-dialog { max-height:calc(100dvh - 40px); overflow:auto; }
+.team-profile-dialog h3 { font-size:18px; margin:16px 0 8px; }
+.team-profile-dialog li + li { margin-top:5px; }
+.team-career > div { display:grid; grid-template-columns:6.5rem minmax(0,1fr); gap:8px; padding:6px 0; }
+.team-career dt { font-weight:700; }
+.team-career dd { margin:0; }
+.agency-project-list { display:grid; gap:10px; }
+.agency-project-list .agency-project { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); gap:20px; }
+.agency-project-list .agency-project p { margin:0 0 6px; }
+.consulting-case { display:grid; gap:4px; padding:12px 0 0; border-top:1px solid #ffffff50; font-size:14px; }
+.consulting-case a { color:#ffcca6; }
+.client-quick-actions { align-items:start; margin-bottom:24px; }
+.client-quick-actions span { display:grid; gap:5px; }
+.client-quick-actions small { padding-left:12px; }
+:is(#client-request,#client-collection,#demo-subscription) { scroll-margin-top:125px; }
+@media(max-width:650px){ .agency-project-list .agency-project { grid-template-columns:1fr; gap:6px; } }

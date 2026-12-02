@@ -1,6 +1,6 @@
 import {esc as e,fmt,signed,metrics} from './lib.mjs';
 import {carouselControls,renderCurrentMaterials,renderFeaturedReports,renderNewsCards,slideAttributes} from './publications.mjs';
-import {renderPracticeShowcase,practiceArtStyle} from './agency-expertise.mjs';
+import {renderPracticeShowcase,practiceArtStyle,projectHref,projectTitleParts} from './agency-expertise.mjs';
 const link=(url,label,cl='')=>`<a class="${cl}" href="${e(url)}" ${/\.pdf/.test(url)?'target="_blank" rel="noopener noreferrer"':''}>${label}</a>`;
 const status={estimate:'Оценка',forecast:'Прогноз',observation:'Наблюдение',scenario:'Сценарий'};
 export function parseAtlasState(params,territories){
@@ -20,7 +20,7 @@ const consultingHome = '#/?view=consulting';
 
 export function renderHomeSwitch(consulting) {
  return `<nav class="home-switch" aria-label="Вариант главной страницы">
-   <div><a href="#/"${consulting?'':' aria-current="page"'}>Исследования и данные</a>
+   <div><a href="#/?view=research"${consulting?'':' aria-current="page"'}>Исследования и данные</a>
    <a href="${consultingHome}"${consulting?' aria-current="page"':''}>Консалтинг</a></div>
  </nav>`;
 }
@@ -37,7 +37,7 @@ const clientTasks = {
  innovation:'Выбрать технологии для развития'
 };
 
-export function renderConsultingHome(practices,materials,news) {
+export function renderConsultingHome(practices,materials,news,projects=[]) {
  return `<div class="consulting-home">
   <section class="hero consulting-hero" aria-labelledby="consulting-title">
     <div class="hero-copy">
@@ -57,12 +57,17 @@ export function renderConsultingHome(practices,materials,news) {
         ${carouselControls('Предыдущая услуга','Следующая услуга',practices.length)}
       </div>
     </div>
-    <div class="carousel-slides" data-carousel-slides aria-live="off">${practices.map((practice,index)=>`
+    <div class="carousel-slides" data-carousel-slides aria-live="off">${practices.map((practice,index)=>{
+      const example = projects.find(project=>project.sourceSlide && project.practices[0]===practice.id && projectTitleParts(project).client);
+      const details = example && projectTitleParts(example);
+      return `
       <article class="consulting-service" ${slideAttributes(index)}>
         <div class="practice-art" style="${practiceArtStyle(practice.id)}" aria-hidden="true"></div>
         <h3>${link('#/topics/practice/'+encodeURIComponent(practice.id),e(clientTasks[practice.id]||practice.title))}</h3>
         <ul>${practice.directions.slice(0,3).map(({title,description})=>`<li>${e(description||title)}</li>`).join('')}</ul>
-      </article>`).join('')}</div>
+        ${example?`<div class="consulting-case"><strong>Пример проекта</strong><span>Заказчик · ${e(details.client)}</span>${link(projectHref(example.id),e(details.task)+' ↗')}</div>`:''}
+      </article>`;
+    }).join('')}</div>
     <div class="carousel-progress" aria-hidden="true"><span data-carousel-progress></span></div>
   </section>
   </section>

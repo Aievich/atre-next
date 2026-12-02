@@ -22,7 +22,7 @@ const news=JSON.parse(await readFile(new URL('../data/news.json',import.meta.url
 const agency=JSON.parse(await readFile(new URL('../data/agency-expertise.json',import.meta.url),'utf8'));
 
 test('home variants have shareable addresses and consulting links to existing pages',()=>{
- assert.match(renderHomeSwitch(false),/href="#\/" aria-current="page"/);
+ assert.match(renderHomeSwitch(false),/href="#\/\?view=research" aria-current="page"/);
  assert.match(renderHomeSwitch(true),/href="#\/\?view=consulting" aria-current="page"/);
  const markup=renderConsultingHome(agency.practices,C.materials,news);
  const practices=[...markup.matchAll(/href="#\/topics\/practice\/([^"]+)"/g)].map(([,id])=>id);

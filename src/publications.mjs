@@ -251,16 +251,29 @@ export function renderNewsCards(items, headingLevel=2, leading='') {
   </article>`).join('')}</div>`;
 }
 
+const newsTypes = {
+  'raex-consulting':'Интервью','rbc-business-outlook':'Эфир','rbc-marketplace-discounts':'Эфир',
+  'wildlife-project':'Проект','lotus-platform':'Обсуждение'
+};
+
 export function renderNews({items, archive}) {
+  const ordered = [...items].sort((a,b)=>(b.date||b.eventDate||'').localeCompare(a.date||a.eventDate||''));
+  const [featured,...rest] = ordered;
+  const entry = (item,highlight=false) => `<article class="news-list-entry${highlight?' news-featured':''}">
+    <p class="caption">${renderDate(item)||'Дата не указана'} · ${e(newsTypes[item.id]||'Мероприятие')}</p>
+    <h2><a href="${e(newsHref(item))}">${e(item.title)}</a></h2>
+    ${highlight?`<p>${e(item.summary)}</p>`:''}</article>`;
   return `<div class="container"><header class="page-heading">
     <div><h1>Новости АТРЭ</h1></div>
     <a class="button secondary" href="${e(archive)}" target="_blank" rel="noopener noreferrer">Архив на сайте АТРЭ</a>
   </header>
-  ${renderNewsCards(items)}</div>`;
+  ${featured?entry(featured,true):''}<div class="news-compact-feed">${rest.map(item=>entry(item)).join('')}</div></div>`;
 }
 
 export function renderNewsArticle(item) {
   const sources = [{label: 'Публикация АТРЭ', url: item.url}, ...(item.additionalSources || [])];
+  const expert = ['Владислав Онищенко','Лора Накорякова'].find(name=>item.title.includes(name));
+  const related = item.id==='lotus-platform'?'transport-platform-session':item.id==='transport-platform-session'?'lotus-platform':'';
   return `<div class="container">
     <article class="news-article">
       <a class="breadcrumb" href="#/news">← Все новости</a>
@@ -270,6 +283,9 @@ export function renderNewsArticle(item) {
         <p class="lead">${e(item.summary)}</p>
       </header>
       <div class="news-article-body">${item.body.map(paragraph => `<p>${e(paragraph)}</p>`).join('')}</div>
+      ${expert||related?`<section class="news-article-sources"><h2>По теме</h2>
+        ${expert?`<a href="#/about/team?person=${expert.startsWith('Владислав')?'onishchenko':'nakoryakova'}">Эксперт · ${e(expert)}</a>`:''}
+        ${related?`<a href="#/news/${related}">Материал о транспортно-логистической платформе</a>`:''}</section>`:''}
       <div class="news-article-sources">
         <h2>Источники</h2>
         ${sources.map(({label, url}) => `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(label)}</a>`).join('')}
