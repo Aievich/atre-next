@@ -43,7 +43,7 @@
         <label id="base-control" hidden>Базовый год <select id="base"></select></label>
       </section>
       <div class="table-tools" id="income-tools">
-        <label>Поиск по названию или коду <input id="income-query" type="search"></label>
+        <label class="income-query-label" for="income-query">Поиск по названию или коду <input id="income-query" type="search" aria-label="Поиск вида дохода по названию или коду" aria-controls="income-tree"></label>
         <p class="muted" id="income-path"></p>
         <p class="muted">Группы восстановлены по структуре кодов. Показаны исходные значения того уровня, который вы выбрали.</p>
       </div>
@@ -161,9 +161,6 @@
 <tr><td>Налоговые режимы</td><td>Где больше всего поступлений по УСН в 2024 году?</td><td>УСН, АУСН, ПСН и ЕСХН открывают итоговые статьи. СРП показывает отдельные статьи отчёта.</td></tr>
 <tr><td>Виды, годы и пропуски</td><td>Какие виды доходов доступны? Какие годы доступны по НДФЛ? Есть ли пропуски по НДФЛ в 2025 году?</td><td>Каждый вопрос задаётся отдельно. При более чем двух территориях с пропусками отображается таблица.</td></tr></tbody></table></div></details>
       </section>
-      <details class="budget-result-passport"><summary>Паспорт бюджетного среза</summary>
-        <p id="budget-passport"></p><button class="link" type="button" data-budget-jump="table-panel">Открыть таблицу среза ↓</button>
-      </details>
       <footer id="source"></footer>
       </div>
     </div>

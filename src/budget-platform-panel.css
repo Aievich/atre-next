@@ -371,8 +371,6 @@ main>.wrap,.version-switch{width:100%;margin-inline:0}
 .desktop-layout #atlas-test .atlas-filter-label{margin:0}
 .desktop-layout #test-atlas-list{grid-column:1/-1}
 .desktop-layout #atlas-test .atlas-heading{display:none}
-.budget-result-passport{display:none}
-.desktop-layout .budget-result-passport{display:block;margin-top:12px;padding:12px;border:1px solid var(--line);font-size:14px}
 .desktop-layout .compare-tools{grid-template-columns:minmax(0,20rem) minmax(0,1fr);align-items:start;gap:12px}
 .desktop-layout .compare-tools .extra-series{margin:0;padding-top:calc(16px + 4px)}
 .desktop-layout{--budget-control-height:42px;--budget-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23145a75' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -410,3 +408,22 @@ main>.wrap,.version-switch{width:100%;margin-inline:0}
   .desktop-layout .map-grid{grid-template-columns:minmax(0,1.9fr) minmax(340px,1fr)}
   .desktop-layout #atlas-test .atlas-workspace{grid-template-columns:minmax(0,1.9fr) minmax(340px,1fr)}
 }
+
+.desktop-layout #budget-view > .controls {
+  grid-template-columns: minmax(7rem,9rem) minmax(0,2fr) minmax(0,1.5fr) minmax(0,1fr);
+}
+.desktop-layout #budget-view > .controls:has(#base-control[hidden]) {
+  grid-template-columns: minmax(7rem,9rem) minmax(0,2fr) minmax(0,1.5fr);
+}
+.desktop-layout #budget-view > .controls .income-filter {position:relative}
+.desktop-layout .income-query-label {display:none}
+.desktop-layout #income-detail:not([hidden]) > summary {color:transparent}
+.desktop-layout #income-detail[hidden] + #income-query {display:none}
+.desktop-layout #income-query {
+  position:absolute;bottom:1px;left:1px;width:calc(100% - 34px);
+  height:calc(var(--budget-control-height) - 2px);min-height:0;
+  padding:0 10px 0 11px;border:0;border-radius:3px;background:white;
+  font:700 14px/normal Raleway,Arial,sans-serif;text-overflow:ellipsis;
+}
+.desktop-layout #income-query::placeholder {color:var(--ink);opacity:1}
+.desktop-layout #income-query:focus-visible {outline-offset:-2px}

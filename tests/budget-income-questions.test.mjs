@@ -11,15 +11,17 @@ const rows2024 = new Map(income.budgets[0][1].filter(([region,year])=>region===n
   .map(([, ,category,value])=>[category,value]));
 const format = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3});
 
-test('every published income code resolves to its own amount or explicit missing value',()=>{
+for (const year of [2024,2025]) test(`every income code resolves to its own amount or explicit missing value in ${year}`,()=>{
+  const amounts = new Map(income.budgets[0][1].filter(([region,period])=>region===national&&period===year)
+    .map(([, ,category,value])=>[category,value]));
   for (const {id,index,label} of byId.values()) {
     const article = id==='доходы всего' ? 'доходы всего' : 'по коду '+id;
-    const result = ask(`Сколько поступило ${article} по России в 2024 году?`);
-    const value = rows2024.get(index);
+    const result = ask(`Сколько поступило ${article} по России в ${year} году?`);
+    const value = amounts.get(index);
     const expected = value==null ? 'Нет данных' : value!==0 && Math.abs(value)<1e6 ?
       (value<0?'−':'')+'< 0,001 млрд ₽' : format.format(value/1e9)+' млрд ₽';
-    assert.ok(result.text.toLowerCase().startsWith(label.toLowerCase()+' · 2024'),id);
-    assert.ok(result.text.includes('2024') && result.lines?.some(line=>line.endsWith(expected)),`${id} ${label}: ${JSON.stringify(result)}`);
+    assert.ok(result.text.toLowerCase().startsWith(label.toLowerCase()+' · '+year),id);
+    assert.ok(result.lines?.some(line=>line.endsWith(expected)),`${id} ${label}: ${JSON.stringify(result)}`);
   }
 });
 
@@ -83,7 +85,7 @@ test('budget review handles ten editorial questions with report-backed results',
   const answers=questions.map(ask);
   const values=(answer,column)=>answer.table.rows.map(row=>row[column].value);
   assert.deepEqual(answers[0].table.headers.slice(2,5),['2023, млрд ₽','2024, млрд ₽','2025, млрд ₽']);
-  assert.ok(Math.abs(values(answers[0],5)[0]-3533.64521942619)<0.001);
+  assert.ok(Math.abs(values(answers[0],5)[0]-3533.64516441661)<0.000001);
   assert.equal(answers[1].table.rows.length,2);
   assert.ok(values(answers[1],4)[0]>values(answers[1],4)[1] && values(answers[1],4)[1]>0);
   assert.ok(answers[2].table.rows.some(row=>row.at(-1)==='Лидер роста'));

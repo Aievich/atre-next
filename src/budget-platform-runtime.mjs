@@ -1195,7 +1195,8 @@ desktopLayout(panelMain, signal, ({insert,move}) => {
   }
   if (host.staffImport) move(scope.querySelector('.import-help'),loadBox);
   move($('kpis'),budgetView,extras);
-  move(scope.querySelector('.budget-result-passport'),budgetView,$('kpis'));
+  const incomeFilter = $('income-detail').parentElement;
+  move($('income-query'),incomeFilter);
   const toolbar = insert(budgetView,'<div class="budget-map-toolbar"></div>',$('atlas-home'));
   move(scope.querySelector('.version-switch'),toolbar);
   move(scope.querySelector('.budget-panel-links'),toolbar);
@@ -1408,6 +1409,7 @@ function fillCategories(query = '') {
     $('category').value = view.category;
     return;
   }
+  $('income-query').placeholder = data.categories.get(view.category) || '';
   $('income-path').textContent = pathToCategory(view.category).map(meta=>incomeTitle(meta.label)).join(' › ');
   renderIncomePicker('income',view.category,query);
 }
@@ -1465,6 +1467,7 @@ function renderIncomePicker(prefix, selected, query = '') {
     if (second) view.other=selection.dataset.incomeId;
     else {
       view.category=selection.dataset.incomeId;
+      if (panelMain.classList.contains('desktop-layout')) $('income-query').value='';
       if (view.other===view.category) view.other='';
     }
     picker.open=false;
@@ -1951,15 +1954,6 @@ function draw() {
   $('dataset').innerHTML = `<strong>${fileName ? escape(fileName) : budgetTitle + ' · форма 0503317'}</strong>
     <span>${data.regions.size} территорий · ${data.years.length} периода · ${data.categories.size} вида дохода</span>`;
   const rows = slice();
-  const metric = measures[view.metric==='structure'?'share':view.metric];
-  $('budget-passport').textContent = [
-    'Источник · '+(fileName||'форма 0503317'),
-    'Период · '+period(data,view.year),
-    'Вид дохода · '+data.categories.get(view.category),
-    'Единица · '+metric[1],
-    'Охват · '+rows.length+' из '+activeRegions().length+' территорий со значением',
-    'Ограничения · пропуски выделены отдельно. Темпы рассчитываются для сопоставимых периодов с положительной базой.'
-  ].join(' · ');
   renderMap(new Map(rows.map(({id, value}) => [id, value])));
   if (['delta', 'growth'].includes(view.metric) && !comparable(data, view.year, view.base)) {
     $('map-sub').textContent = view.base ? 'Периоды разной длины. Для расчёта нужен сопоставимый базовый год.' :
@@ -2138,8 +2132,34 @@ $('income-query').oninput = () => {
   $('income-detail').open = true;
   fillCategories(key($('income-query').value));
 };
+$('income-query').addEventListener('focus',()=>{
+  if (!panelMain.classList.contains('desktop-layout')) return;
+  $('income-detail').open = true;
+});
+$('income-query').addEventListener('keydown',event=>{
+  if (!panelMain.classList.contains('desktop-layout')) return;
+  const picker = $('income-detail');
+  if (event.key==='Escape' && picker.open) {
+    event.preventDefault();
+    picker.open = false;
+    event.target.value = '';
+  }
+  if (event.key==='ArrowDown' || (event.key==='Enter' && picker.open)) {
+    event.preventDefault();
+    if (!picker.open) {
+      picker.open = true;
+      fillCategories(key(event.target.value));
+    }
+    const first = $('income-tree').querySelector('[data-income-id]:not(:disabled)');
+    if (event.key==='ArrowDown') first?.focus();
+    else if (event.target.value.trim()) first?.click();
+  }
+});
 $('income-detail').ontoggle = () => {
-  if (incomeActive && $('income-detail').open) fillCategories(key($('income-query').value));
+  const picker = $('income-detail'), input = $('income-query');
+  input.setAttribute('aria-expanded',String(picker.open));
+  if (picker.open && incomeActive) fillCategories(key(input.value));
+  else if (panelMain.classList.contains('desktop-layout')) input.value = '';
 };
 $('other-detail').ontoggle = () => {
   if (incomeActive && $('other-detail').open) renderIncomePicker('other',view.other);
