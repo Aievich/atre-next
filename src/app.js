@@ -4,7 +4,7 @@ import {createVoiceContentRoutes} from './voice-commands.mjs';
 import {loadPolymer,renderPolymerReport} from './polymer-report.mjs';
 import {datasets,atlasLayers,clientPage,enhanceHome,stopHero,otherAtlas,layerPicker,flipBack,datasetInsight,sliceState} from './annotations.mjs';
 import {renderHome,renderHomeSwitch,renderConsultingHome,bindHeroShowcase,renderOverview,renderComparison,parseAtlasState,allMetricsCsv,citationText} from './experience.mjs';
-import {esc as e,norm,search,fmt,signed,metrics,csvRows,buildSearchIndex} from './lib.mjs';
+import {esc as e,norm,search,fmt,signed,metrics,csvRows,buildSearchIndex,answerChart,assistantRoute} from './lib.mjs';
 import {renderTags,filterPublications,enhancePageCarousels,renderNews,renderNewsArticle} from './publications.mjs';
 import {matchesTaxonomy,sectors,taxonomyFields,bindTaxonomy} from './taxonomy.mjs';
 import {mediaPage,aboutPage,teamPage,partnersPage,consultingRequestPage} from './agency-pages.mjs';
@@ -22,7 +22,7 @@ const G=await fetch('/geo/countries.json').then(r=>r.json());
 const polymerDigital=await loadPolymer(C);
 const materials=C.materials, territories=C.atlas.territories;
 let chat=[],country='0',datasetOrder={},view='map',metric=0,selected=new Set(territories.map(x=>x.id));
-let currentAtlasState,assistantMaterial='',returnAtlas='';
+let currentAtlasState,assistantMaterial='',returnAtlas='',assistantScope='';
 const safeReturn=v=>/^\/(?:atlas|geoanalytics)(?:\?|$)/.test(v||'')?v:'';
 const saved=()=>{try{return JSON.parse(localStorage.getItem('atre-saved')||'[]')}catch{return []}};
 const typeName=m=>m.type==='monitoring'?'Мониторинг':m.format==='digital'?'Цифровой доклад':'Доклад · PDF';
@@ -294,24 +294,29 @@ function askAtre(params, legacyRequest, signal) {
     }
   });
 }
-function assistant(params){const next=materials.some(m=>m.id===params.get('material'))?params.get('material'):'';if(next!==assistantMaterial)chat=[];assistantMaterial=next;returnAtlas=safeReturn(params.get('return'));main.innerHTML=`<div class="container">${heading('','Спросить АТРЭ','Сравнения, расчёты и фрагменты источников из опубликованных материалов.')}<div class="assistant-context"><label for="assistant-scope">Искать в материале</label><select id="assistant-scope"><option value="">Весь опубликованный корпус</option>${materials.map(m=>`<option value="${m.id}" ${assistantMaterial===m.id?'selected':''}>${e(m.shortTitle||m.title)}</option>`).join('')}</select>${returnAtlas?a('#'+returnAtlas,'← К выбранному сравнению','back-context'):''}</div><div class="assistant-workspace"><aside class="assistant-side"><p class="eyebrow">РЕДАКТОР ЗАПРОСА</p><label for="query-template">Шаблон<select id="query-template"><option value="">Свободная форма</option><option value="Найди [показатель] за [период]. Покажи источник.">Найти показатель</option><option value="Сравни [объекты] по [показателю] за [период].">Сравнить объекты</option><option value="Покажи определение [показателя] и его ограничения.">Уточнить определение</option><option value="Сделай краткий обзор выбранного набора данных.">Обзор выбранного набора</option></select></label><p class="caption">Шаблон вставляется в поле. Замените текст в квадратных скобках и отредактируйте запрос перед отправкой.</p><div class="note small"><strong>Работа по подтверждённому корпусу</strong><p>Без внешней языковой модели. Помощник ищет фрагменты, сравнивает поддерживаемые показатели и показывает основание. Произвольные сведения не генерирует.</p></div>${a('#/sources','О корпусе и ограничениях ↗')}</aside><div class="chat"><div id="messages">${chat.length?chat.map(renderMessage).join(''):'<div class="chat-welcome"><span>✳</span><h2>От вопроса — к числу<br>и его источнику.</h2><p>Выберите шаблон слева или напишите свой вопрос. Если материала недостаточно, я укажу границы ответа.</p></div>'}</div><form id="assistant-form"><textarea id="assistant-question" aria-label="Ваш вопрос" placeholder="Напишите вопрос или отредактируйте шаблон" rows="3"></textarea>${voiceButton('assistant','Задать вопрос голосом')}<button class="button dark" aria-label="Отправить вопрос">↗</button></form><small class="chat-caption">Ответы опираются на сохранённые публикации. Проверяйте период и ограничения.</small></div></div></div>`;$('#query-template').addEventListener('change',ev=>{$('#assistant-question').value=ev.target.value;$('#assistant-question').focus()});if(params.get('dataset')==='regional-budgets' && localBudgetMetadata()){
-  $('.assistant-context').insertAdjacentHTML('beforeend',`<div class="assistant-dataset-context"><strong>Доходы бюджетов субъектов РФ</strong><p><a href="#/geoanalytics?${e(params)}">Открыть набор ↗</a></p></div>`);
+function assistant(params){const next=materials.some(m=>m.id===params.get('material'))?params.get('material'):'';const scope=new URLSearchParams(params);for(const field of ['question','budget-question','return'])scope.delete(field);scope.sort();if(scope.toString()!==assistantScope)chat=[];assistantScope=scope.toString();assistantMaterial=next;returnAtlas=safeReturn(params.get('return'));main.innerHTML=`<div class="container">${heading('','Спросить АТРЭ','Сравнения, расчёты и фрагменты источников из опубликованных материалов.')}<div class="assistant-context"><label for="assistant-scope">Искать в материале</label><select id="assistant-scope"><option value="">Весь опубликованный корпус</option>${materials.map(m=>`<option value="${m.id}" ${assistantMaterial===m.id?'selected':''}>${e(m.shortTitle||m.title)}</option>`).join('')}</select>${returnAtlas?a('#'+returnAtlas,'← К выбранному сравнению','back-context'):''}</div><div class="assistant-workspace"><aside class="assistant-side"><p class="eyebrow">РЕДАКТОР ЗАПРОСА</p><label for="query-template">Шаблон<select id="query-template"><option value="">Свободная форма</option><option value="Найди [показатель] за [период]. Покажи источник.">Найти показатель</option><option value="Сравни [объекты] по [показателю] за [период].">Сравнить объекты</option><option value="Покажи определение [показателя] и его ограничения.">Уточнить определение</option><option value="Сделай краткий обзор выбранного набора данных.">Обзор выбранного набора</option></select></label><p class="caption">Шаблон вставляется в поле. Замените текст в квадратных скобках и отредактируйте запрос перед отправкой.</p><div class="note small"><strong>Работа по подтверждённому корпусу</strong><p>Без внешней языковой модели. Помощник ищет фрагменты, сравнивает поддерживаемые показатели и показывает основание. Произвольные сведения не генерирует.</p></div>${a('#/sources','О корпусе и ограничениях ↗')}</aside><div class="chat"><div id="messages">${chat.length?chat.map(renderMessage).join(''):'<div class="chat-welcome"><span>✳</span><h2>От вопроса — к числу<br>и его источнику.</h2><p>Выберите шаблон слева или напишите свой вопрос. Если материала недостаточно, я укажу границы ответа.</p></div>'}</div><form id="assistant-form"><textarea id="assistant-question" aria-label="Ваш вопрос" placeholder="Напишите вопрос или отредактируйте шаблон" rows="3"></textarea>${voiceButton('assistant','Задать вопрос голосом')}<button class="button dark" aria-label="Отправить вопрос">↗</button></form><small class="chat-caption">Ответы опираются на сохранённые публикации. Проверяйте период и ограничения.</small></div></div></div>`;$('#query-template').addEventListener('change',ev=>{$('#assistant-question').value=ev.target.value;$('#assistant-question').focus()});if(params.get('dataset')==='regional-budgets' && localBudgetMetadata()){
+  $('.assistant-context').insertAdjacentHTML('beforeend',`<div class="assistant-dataset-context"><strong>Доходы бюджетов субъектов РФ</strong><p><a href="#/geoanalytics?${e(params)}">Открыть набор ↗</a> · <a href="#/assistant">Весь корпус ↗</a></p></div>`);
 }else if(params.has('dataset')){const ds=sliceState(C,params);$('.assistant-context').insertAdjacentHTML('beforeend','<div class="assistant-dataset-context"><strong>Выбранный набор: '+e(ds.d.title)+'</strong><p>Помощник может описать минимум и максимум выбранных показателей. Фильтр строк сохранён.</p><a href="#/geoanalytics?view=table&'+e(params.toString())+'">← На аналитическую платформу</a></div>');}$('#assistant-scope').addEventListener('change',()=>{const p=new URLSearchParams(location.hash.split('?')[1]);p.delete('question');p.delete('dataset');p.delete('columns');p.delete('filter');p.delete('beside');if($('#assistant-scope').value)p.set('material',$('#assistant-scope').value);if(returnAtlas)p.set('return',returnAtlas);location.hash='/assistant?'+p});$('#assistant-form').addEventListener('submit',ev=>{ev.preventDefault();answer($('#assistant-question').value)});bindChatAnswers();const q=params.get('question')||params.get('budget-question');if(q){const p=new URLSearchParams(params);p.delete('question');p.delete('budget-question');history.replaceState(null,'','#/assistant?'+p);answer(q)}}
-function renderMessage(m){return `<div class="message ${m.role}">${m.role==='user'?`<p>${e(m.text)}</p>`:`<p class="eyebrow">АТРЭ · ОСНОВАНИЕ ОТВЕТА</p>${m.html}`}</div>`}
+function renderMessage(m){return `<div class="message ${m.role}">${m.role==='user'?`<p>${e(m.text)}</p>`:m.html}</div>`}
 function bindChatAnswers() {
-  $('#messages').querySelectorAll('.message').forEach((element,index)=>chat[index].bind?.(element));
+  Array.from($('#messages').children).forEach((element,index)=>chat[index]?.bind?.(element));
 }
 function appendAnswer(q,html,bind) {
-  chat.push({role:'user',text:q},{role:'assistant',html,bind});
-  $('#messages').innerHTML=chat.map(renderMessage).join('');
-  bindChatAnswers();
+  const messages = $('#messages');
+  messages.querySelector('.chat-welcome')?.remove();
+  const added = [{role:'user',text:q},{role:'assistant',html,bind}];
+  chat.push(...added);
+  messages.insertAdjacentHTML('beforeend',added.map(renderMessage).join(''));
+  bind?.(messages.lastElementChild);
   $('#assistant-question').value='';
   $('#messages').lastElementChild?.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 async function answer(q){if(!q.trim())return;
   const params = new URLSearchParams(location.hash.split('?')[1]);
-  if (localBudgetMetadata() && (params.get('dataset')==='regional-budgets' ||
-      (!assistantMaterial && /ндфл|бюджет|безвозмездн\S* поступлен|доход\S* .*субъект|субъект\S* .*доход|вклад .*доход|абсолютн\S* прирост доход|выбранн\S* субъект\S* .*общероссий|доходах субъектов|доходы субъектов|скольких .*?(?:регион|округ).*?(?:доход|структур)|доля .*?налог.*?(?:доход|росси)|(?:^| )(?:усн|аусн|псн|есхн|срп|енвд|нпд|ндпи|ндс)(?: |$)|(?:транспортн|земельн)\S* налог/.test(norm(q))))) {
+  const dataset = params.get('dataset');
+  const scope = assistantRoute(q,{dataset,material:assistantMaterial,budgetAvailable:Boolean(localBudgetMetadata())});
+  if(scope==='budget'){
+    if(dataset!=='regional-budgets') for(const field of ['period','columns','filter','budget-category','budget-level','budget-base']) params.delete(field);
     const form = $('#assistant-form');
     const submit = form.querySelector('button[aria-label="Отправить вопрос"]');
     if (submit.disabled) return;
@@ -330,7 +335,51 @@ async function answer(q){if(!q.trim())return;
       if (form.isConnected) appendAnswer(q,'<p>Бюджетные данные сейчас недоступны. Попробуйте ещё раз.</p>');
     } finally { submit.disabled=false; }
     return;
-  }const energyAllowed=!assistantMaterial||assistantMaterial==='cod-2026';const n=norm(q),met=/мощност/.test(n)?2:/нагруз/.test(n)?1:0;const mentioned=territories.filter(r=>({moscow:/москв/,siberia:/сибир/,fareast:/дальневост|дальн вост/,volga:/приволж|пфо/,northwest:/северо запад|сзфо/}[r.id]).test(n));let html='';const contextParams=new URLSearchParams(location.hash.split('?')[1]);if(contextParams.has('dataset')&&/обзор|вывод|набор|срез|сравн|миним|максим/.test(n)){html=datasetInsight(C,contextParams);}else if(energyAllowed&&/дефицит/.test(n)){html=`<h3>По темпам роста дефицит мощности не вычисляется.</h3><p>У потребления, нагрузки и установленной мощности разные физические основания. Нужны абсолютные объёмы, сетевые ограничения, режимы и перетоки.</p>${source(C.atlas.sourceHref,'Доклад о ЦОД · PDF, с. 4 ↗')}`;}else if(energyAllowed&&mentioned.length>=2){const rows=mentioned.slice(0,3);html=`<h3>${metrics[met]}: сравнение территорий</h3><div class="answer-comparison">${rows.map(r=>`<span>${e(r.short)}<strong>${signed(r.values[met])}</strong></span>`).join('')}</div><h4>Основание</h4><p>Прогноз к 2031 году относительно базы 2025. Сравниваются территории исходной таблицы.</p>${rows.length===2?`<p>Разность первой и второй территории: <strong>${fmt(rows[0].values[met]-rows[1].values[met])} п. п.</strong></p>`:''}<h4>Ограничение</h4><p>2025 — прогнозная база. Разность темпов не равна дефициту мощности.</p>${source(C.atlas.sourceHref,'Таблица 2 · PDF, с. 4 ↗')}${aLinkAtlas(met,rows.map(r=>r.id))}`;}else if(energyAllowed&&/где|наибольш|выше|максимальн/.test(n)&&/рост|мощност|потреблен|нагруз/.test(n)){const sorted=[...territories].sort((a,b)=>b.values[met]-a.values[met]),r=sorted[0];html=`<h3>В доступном наборе — ${e(r.name)}.</h3><p>${metrics[met]}: <strong>${signed(r.values[met])}</strong> к 2031 году относительно базы 2025. Сравниваются только пять территорий из доклада.</p>${source(C.atlas.sourceHref,'Таблица 2 · PDF, с. 4 ↗')}${aLinkAtlas(met,territories.map(r=>r.id))}`;}else{const found=search(index.filter(x=>!assistantMaterial||(x.materialId||x.id)===assistantMaterial),q).filter(x=>x.type!=='project').slice(0,3);html=found.length?`<h3>Найдено в источниках</h3><p class="caption">Контекст: ${e(materials.find(m=>m.id===assistantMaterial)?.shortTitle||'весь корпус')}</p><p>Ниже фрагменты источников, а не новый прогноз или сгенерированное объяснение.</p>${found.map(m=>`<blockquote>${e(snippet(m,q))}<br>${a(resultHref(m),e(m.title)+(m.page?' · PDF, с. '+m.page:'')+' ↗')}</blockquote>`).join('')}`:`<h3>В доступных материалах недостаточно оснований.</h3><p>Я не могу подтвердить ответ по этому корпусу. Уточните тему, показатель или период; можно перейти к общему поиску.</p>${a('#/search?q='+encodeURIComponent(q),'Искать в материалах ↗')}`;}appendAnswer(q,html)}
+  }
+  const query = norm(q);
+  const energyAllowed = scope==='energy' || (!assistantMaterial && !dataset) || assistantMaterial==='cod-2026';
+  const energyQuestion = /цод|энерг|мощност|нагрузк|электропотреблен|потреблен.*электр/.test(query);
+  const metric = /мощност/.test(query)?2:/нагруз/.test(query)?1:0;
+  const named = territories.filter(region=>({
+    moscow:/москв/,siberia:/сибир/,fareast:/дальневост|дальн вост/,
+    volga:/приволж|пфо/,northwest:/северо запад|сзфо/
+  }[region.id]).test(query));
+  const atlasSource = source(C.atlas.sourceHref,'Доклад о ЦОД · таблица 2, PDF, с. 4 ↗');
+  let html;
+  if(scope==='dataset'){
+    html=datasetInsight(C,params,query);
+  } else if(energyAllowed && /дефицит/.test(query) && (energyQuestion || assistantMaterial==='cod-2026')){
+    html='<h3>По темпам роста дефицит мощности не вычисляется.</h3><p>Для оценки нужны абсолютные объёмы, сетевые ограничения, режимы и перетоки.</p>'+atlasSource;
+  } else if(energyAllowed && named.length>=2 && (energyQuestion || /сравн/.test(query) || assistantMaterial==='cod-2026')){
+    const rows=named.slice(0,3).sort((a,b)=>b.values[metric]-a.values[metric]);
+    const gap=rows[0].values[metric]-rows.at(-1).values[metric];
+    const conclusion=gap===0?'Темпы роста у выбранных территорий совпадают.':
+      'Наибольший прогнозный темп — '+rows[0].short+' ('+signed(rows[0].values[metric])+'). Размах — '+fmt(gap)+' п. п.';
+    const graph=answerChart({kind:'bars',title:metrics[metric]+' · изменение, %',points:rows.map(r=>({
+      label:r.short,value:r.values[metric],text:signed(r.values[metric])
+    }))});
+    html='<h3>'+e(conclusion)+'</h3>'+graph+
+      '<div class="table-scroll"><table><caption>'+e(metrics[metric])+'</caption><thead><tr><th scope="col">Территория</th><th scope="col">Прогнозное изменение, %</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><th scope="row">'+e(r.short)+'</th><td>'+e(signed(r.values[metric]))+'</td></tr>').join('')+
+      '</tbody></table></div><p class="caption">Прогноз к 2031 году относительно прогнозной базы 2025 года. Разность темпов не измеряет дефицит мощности.</p>'+
+      atlasSource+aLinkAtlas(metric,rows.map(r=>r.id));
+  } else if(energyAllowed && energyQuestion && /где|наибольш|выше|максимальн/.test(query)){
+    const row=territories.toSorted((a,b)=>b.values[metric]-a.values[metric])[0];
+    html='<h3>'+e(row.name)+' — '+e(signed(row.values[metric]))+'</h3><p>'+e(metrics[metric])+
+      ' к 2031 году относительно прогнозной базы 2025 года. Сравнение охватывает пять территорий доклада.</p>'+
+      atlasSource+aLinkAtlas(metric,territories.map(r=>r.id));
+  } else {
+    const material = scope==='material'?assistantMaterial:'';
+    const found=search(index.filter(x=>!material||(x.materialId||x.id)===material),q)
+      .filter(x=>x.type!=='project').slice(0,3);
+    const excerpt=m=>'<blockquote>'+e(snippet(m,q))+'<br>'+a(resultHref(m),e(m.title)+(m.page?' · PDF, с. '+m.page:'')+' ↗')+'</blockquote>';
+    html=found.length?'<h3>Наиболее близкий фрагмент источника</h3>'+excerpt(found[0])+
+      (found.length>1?'<details><summary>Другие найденные фрагменты</summary>'+found.slice(1).map(excerpt).join('')+'</details>':''):
+      '<h3>В доступных материалах недостаточно сведений.</h3><p>Уточните тему, показатель или период.</p>'+
+      a('#/search?q='+encodeURIComponent(q),'Искать в материалах ↗');
+  }
+  appendAnswer(q,html);
+}
 function aLinkAtlas(met,ids){return a('#/geoanalytics?dataset=territories&columns='+['cons','peak','cap'][met]+'&regions='+ids.join(',')+'&compare='+ids.slice(0,3).join(',')+'&view=rank','Открыть это сравнение ↗','button secondary')}
 function topicPage(id) {
   const topic = C.topics.find(item=>item.id===id);

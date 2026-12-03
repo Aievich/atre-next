@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createPackedBudgetAnswer} from '../src/budget-platform-runtime.mjs';
+import {assistantRoute} from '../src/lib.mjs';
 
 const {income} = JSON.parse(readFileSync(new URL('../public/data/budget-platform/data.json',import.meta.url)));
 const ask = createPackedBudgetAnswer(income);
@@ -10,6 +11,33 @@ const national = income.territories.findIndex(row=>row.level==='country');
 const rows2024 = new Map(income.budgets[0][1].filter(([region,year])=>region===national&&year===2024)
   .map(([, ,category,value])=>[category,value]));
 const format = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3});
+
+test('the assistant switches topics even while the budget dataset is selected',()=>{
+  const budget={budgetAvailable:true,dataset:'regional-budgets'};
+  for(const [question,scope] of [
+    ['Какие годы доступны?','budget'],
+    ['Где больше всего поступлений?','budget'],
+    ['Что известно об оценках фитнес-рынка?','corpus'],
+    ['Как менялось мировое потребление полимеров?','corpus'],
+    ['Совпадают ли доходы областного бюджета в пояснительной записке и бюджете для граждан?','corpus'],
+    ['Сравни Сибирь и Северо-Запад по росту потребления электроэнергии','energy'],
+    ['Сравни условия передачи семейного бизнеса','corpus']
+  ]) assert.equal(assistantRoute(question,budget),scope,question);
+  assert.equal(assistantRoute('Каков максимум потребления электроэнергии в этом срезе?',{dataset:'territories'}),'dataset');
+  assert.equal(assistantRoute('Какие источники использованы?',{material:'cod-2026'}),'material');
+});
+
+test('budget wording preserves the national and historical scope',()=>{
+  const trend=ask('Как менялись доходы консолидированных бюджетов субъектов РФ с 2023 по 2025 год?');
+  assert.deepEqual(trend.table.rows.map(row=>row[0]),['Российская Федерация']);
+  const kursk=ask('Сколько поступило налога на имущество физических лиц в консолидированный бюджет Курской области за 2023 год?');
+  assert.ok(kursk.lines.some(line=>line.includes('Курская область — 0,82 млрд ₽')));
+  const primorye=ask('Сколько поступило налога на игорный бизнес в консолидированный бюджет Приморского края за 2023 год?');
+  assert.ok(primorye.lines.some(line=>line.includes('Приморский край — 0,122 млрд ₽')));
+  const property=ask('Сколько поступило в бюджет Московской области от использования имущества в 2025 году? Покажите сумму и разбивку по подстатьям.');
+  assert.match(property.text,/Уточните статью/);
+  assert.equal(property.lines,undefined);
+});
 
 for (const year of [2024,2025]) test(`every income code resolves to its own amount or explicit missing value in ${year}`,()=>{
   const amounts = new Map(income.budgets[0][1].filter(([region,period])=>region===national&&period===year)
@@ -83,6 +111,10 @@ test('budget review handles ten editorial questions with report-backed results',
     'Чем динамика и структура доходов выбранного субъекта отличаются от общероссийских тенденций и какие документальные источники позволяют объяснить выявленные особенности?'
   ];
   const answers=questions.map(ask);
+  for (const question of questions) {
+    assert.equal(assistantRoute(question,{budgetAvailable:true}),'budget',question);
+    assert.equal(assistantRoute(question,{budgetAvailable:true,dataset:'regional-budgets'}),'budget',question);
+  }
   const values=(answer,column)=>answer.table.rows.map(row=>row[column].value);
   assert.deepEqual(answers[0].table.headers.slice(2,5),['2023, млрд ₽','2024, млрд ₽','2025, млрд ₽']);
   assert.ok(Math.abs(values(answers[0],5)[0]-3533.64516441661)<0.000001);

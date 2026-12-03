@@ -12,7 +12,33 @@ export const datasetPeriodColumn=d=>d.id==='kz-price-indices'?'base':
   ['period','month','year','season'].find(key=>d.columns.some(column=>column.name===key));
 export function rowsFor(d,filter='',period=''){const match=norm(filter),key=period&&datasetPeriodColumn(d);return d.rows.filter(r=>(!key||String(r[key])===period)&&(!match||norm(Object.values(r).join(' ')).includes(match)));}
 export function summary(d,columns,rows=d.rows){if(!columns.length)return '<p>Справочных записей в срезе: '+rows.length+'. Сопоставляются '+e(d.columns.slice(1).map(c=>c.label.toLocaleLowerCase('ru')).join(', '))+'. Числовые показатели в этом наборе не выделены.</p>';const label=d.columns.find(c=>!['number'].includes(c.type));return columns.map(c=>{const nums=rows.filter(r=>typeof r[c.name]==='number');if(!nums.length)return `<p>${e(c.label)}: числовых значений в выборке нет.</p>`;const sorted=[...nums].sort((a,b)=>a[c.name]-b[c.name]);const lo=sorted[0],hi=sorted.at(-1);return `<p><strong>${e(c.label)}</strong>: минимум ${fmt(lo[c.name],c.decimals??1)} ${e(c.unit||'')} (${e(lo[label?.name]??'строка '+(d.rows.indexOf(lo)+1))}); максимум ${fmt(hi[c.name],c.decimals??1)} ${e(c.unit||'')} (${e(hi[label?.name]??'строка '+(d.rows.indexOf(hi)+1))}). Числовых наблюдений: ${nums.length}.</p>`;}).join('')+'<p class="caption">Описательная сводка выбранных строк. Периоды, категории и базы сохраняются из источника; причинные связи и прогнозы не выводятся.</p>';}
-export function datasetInsight(C,p){const {d,columns,filter}=sliceState(C,p);return `<h3>${e(d.title)}</h3>${d.geo?'<p>Сравниваются отдельные страны выбранного набора; агрегаты исключены.</p>':''}${summary(d,columns,rowsFor(d,filter,p.get('period')).filter(r=>!d.geo||r.geoCode))}<p class="caption">${e((d.limitations||[]).join(' '))}</p>${link(d.sourceHref,'Проверить первоисточник ↗','source')}<p>${link('#/geoanalytics?'+new URLSearchParams({dataset:d.id,columns:columns.map(c=>c.name).join(','),filter,period:p.get('period')||''}),'Вернуться на аналитическую платформу ↗')}</p>`;}
+export function datasetInsight(C,p,query=''){
+ const {d,columns,filter}=sliceState(C,p);
+ const period=p.get('period')||'';
+ const rows=rowsFor(d,filter,period).filter(r=>!d.geo||r.geoCode);
+ const minimum=/миним/.test(query),maximum=/максим/.test(query);
+ const direction=minimum===maximum?'':minimum?'минимум':'максимум';
+ const label=d.columns.find(c=>c.type!=='number');
+ const context=[d.title,period,filter].filter(Boolean).join(' · ');
+ const slice='#/geoanalytics?'+new URLSearchParams({dataset:d.id,columns:columns.map(c=>c.name).join(','),filter,period});
+ const source=d.sourceHref?link(d.sourceHref,'Проверить первоисточник ↗','source'):'';
+ const limits=[...(d.geo?['Агрегаты исключены из выборки.']:[]),...(d.limitations||[])].join(' ');
+ const extrema=columns.map(c=>{
+  const observations=rows.filter(row=>Number.isFinite(row[c.name]));
+  if(!observations.length)return `<p><strong>${e(c.label)}.</strong> Числовых значений в выбранном срезе нет.</p>`;
+  const selected=observations.reduce((best,row)=>
+   (direction==='минимум'?row[c.name]<best[c.name]:row[c.name]>best[c.name])?row:best);
+  const same=observations.filter(row=>row[c.name]===selected[c.name]);
+  const name=row=>[row[label?.name],...['period','month','year','season'].filter(key=>key!==label?.name)
+   .map(key=>row[key])].filter(Boolean).join(' · ')||'Строка '+(d.rows.indexOf(row)+1);
+  return `<p><strong>${e(c.label)} · ${direction} — ${fmt(selected[c.name],c.decimals??1)} ${e(c.unit||'')}</strong>
+   <br>${e(same.slice(0,3).map(name).join('; '))}${same.length>3?` · ещё ${same.length-3}`:''}</p>`;
+ });
+ const body=rows.length?(direction&&columns.length?extrema.join(''):summary(d,columns,rows)):
+  '<p>По выбранным фильтрам данных нет.</p>';
+ return `${body}<p class="caption">${e(context)}</p>${limits?`<p class="caption">${e(limits)}</p>`:''}
+  ${source}<p>${link(slice,'Открыть этот срез ↗')}</p>`;
+}
 export function datasetCsv(d,columns,rows){const exported=exportDataset(d,columns,rows);const raw=exported.observations.length?[['Объект / измерения','Период','Показатель','Значение','Единица','Статус','Источник'],...exported.observations.map(r=>[Object.values(r.dimensions).join(' · '),r.period,r.indicatorLabel,r.value??r.originalValue??'',r.unit||'',r.status,r.source.href])]:[d.columns.map(c=>c.label),...rows.map(r=>d.columns.map(c=>r[c.name]??''))];return '\ufeff'+raw.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');}
 
 function chart(d,cols,rows){const label=d.columns.find(c=>c.type!=='number');return cols.map(c=>{const max=Math.max(1,...rows.map(r=>Math.abs(typeof r[c.name]==='number'?r[c.name]:0)));return `<div class="builder-series"><h3>${e(c.label)} <small>${e(c.unit||'')}</small></h3>${rows.map(r=>`<div class="builder-bar"><span>${e((r[label?.name]??'Наблюдение')+((r.period||r.year)&&!['period','year'].includes(label?.name)?' · '+(r.period||r.year):''))}</span>${typeof r[c.name]==='number'?`<i style="--bar:${Math.abs(r[c.name])/max*100}%" class="${r[c.name]<0?'negative':''}"></i><strong>${fmt(r[c.name],c.decimals??1)}</strong>`:'<span>Нет данных</span>'}</div>`).join('')}</div>`;}).join('');}

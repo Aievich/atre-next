@@ -1,5 +1,6 @@
 import {createSpeechSession} from './voice-commands.mjs';
 import {desktopLayout} from './desktop-layout.mjs';
+import {answerChart} from './lib.mjs';
 
 const total = 'Доходы всего';
 const key = value => String(value).toLowerCase().replaceAll('ё', 'е')
@@ -153,7 +154,9 @@ function named(question, entries) {
 function requestedRegions(question, data) {
   const aliases = [...data.regions.keys()].filter(id => id.length >= 4).map(id => [id, id]);
   const common = [['саха', 'Якутия'], ['ханты мансийский', 'Югра'], ['санкт петербург', 'Петербург'],
-    ['москва', 'столица'], ['татарстан', 'Татарстан'], ['чувашская', 'Чувашия']];
+    ['москва', 'столица'], ['татарстан', 'Татарстан'], ['татарстан','Татарстана'],
+    ['башкортостан','Башкортостана'],
+    ['приморский','Приморского края'], ['пермский','Пермского края'], ['чувашская', 'Чувашия']];
   const districtShortcuts = ['цфо','сзфо','юфо','скфо','пфо','урфо','сфо','дфо'];
   const districtNames = ['центральный','северо западный','южный','северо кавказский','приволжский','уральский','сибирский','дальневосточный'];
   districtNames.forEach((name,index)=>common.push([`${name} федеральный`,districtShortcuts[index]]));
@@ -180,6 +183,7 @@ const incomeAliases = [
   [['транспортный налог','транспортному налогу','транспортного налога','транспортный','транспортному'],['01000010604000020000110']],
   [['земельный налог','земельному налогу','земельного налога','земельный','земельному'],['01000010606000000000110']],
   [['налог на прибыль'],['01000010101000000000110']],
+  [['налог на имущество физических лиц','налога на имущество физических лиц'],['01000010601000000000110']],
   [['налог на имущество'],['01000010601000000000110','01000010602000020000110']],
   [['срп','соглашения о разделе продукции'],['01000010101020010000110','01000010702000010000110','01000010903060010000110','01000011405000010000440']]
 ].flatMap(([names,ids])=>names.map(name=>[ids,name]));
@@ -218,6 +222,8 @@ function resolveIncomeNames(question,data,view) {
   const selected = new Set();
   for (const {normalized} of categoryMatches) {
     const ids = index.get(normalized);
+    if (!exact.length && aliasMatches.some(match=>match.id.length===1 && categories.has(match.id[0]) &&
+      match.normalized.length>normalized.length && (' '+stems(match.normalized)+' ').includes(' '+stems(normalized)+' '))) continue;
     const roots = ids.filter(id=>!ids.some(other=>isAncestor(other,id)));
     if (roots.length>1 && !ids.includes(view.category)) return {error:{
       text:'У этого названия несколько кодов. Укажите код в вопросе или выберите показатель в фильтре.',lines:roots
@@ -227,7 +233,7 @@ function resolveIncomeNames(question,data,view) {
   for (const match of aliasMatches) {
     const ids = match.id.filter(id=>categories.has(id));
     if ([...selected].some(id=>ids.includes(id)||ids.some(parent=>isAncestor(parent,id)))) continue;
-    if (categoryMatches.length && categoryMatches.some(({normalized})=>
+    if (selected.size && categoryMatches.some(({normalized})=>
       (' '+stems(normalized)+' ').includes(' '+stems(match.label)+' '))) continue;
     ids.forEach(id=>selected.add(id));
   }
@@ -330,7 +336,12 @@ function budgetTrend(data, ids, kinds, years, title = 'Динамика пост
   const lines = rows.length<=2 ? rows.map(row=>label(row)+': '+(row.delta===null?
     'изменение не рассчитано' : direction(row.delta)+' · '+signedAnswer(row.delta,'млрд ₽')+' · '+
     (row.growth===null?'темп недоступен при неположительной базе':signedAnswer(row.growth,'%')))+'.') : [];
-  return {text:title, periodLabel:years.map(year=>period(data,year)).join(' → '), table:answerTable(
+  return {text:title, periodLabel:years.map(year=>period(data,year)).join(' → '),
+    chart:rows.length===1 && years.length>=3 && years.every(y=>comparable(data,y,base)) ? {
+      kind:'line',title:label(rows[0])+' · млрд ₽',
+      points:years.map((y,i)=>({label:period(data,y),value:rows[0].amounts[i]}))
+    } : undefined,
+    table:answerTable(
     ['Территория','Вид дохода',...years.map(y=>period(data,y)+', млрд ₽'),
       ...(years.length>1?['Изменение, млрд ₽','Изменение, %','Итог']:[])],
     rows.map(row=>[data.regions.get(row.id),data.categories.get(row.kind),...row.amounts.map(value=>answerNumber(value)),
@@ -355,7 +366,8 @@ function simpleBudgetRows(data, rows, metric, year, base) {
       table:answerTable(['Территория','Вид дохода','Период',measures[metric][0]+', '+unit],
         rows.map(row=>[data.regions.get(row.id),data.categories.get(row.category),period(data,row.year),answerNumber(row.value)])),
       conclusion:answerExtremes(rows,label,unit)
-    } : {lines:rows.map(row=>label(row)+' — '+answerCell(row.value,unit))}),
+    } : {lines:rows.map(row=>label(row)+' — '+answerCell(row.value,unit)),
+      ...(rows.length===1 && unit==='млрд ₽' ? {amount:{label:label(rows[0]),value:rows[0].value}} : {})}),
     ...(['growth','delta'].includes(metric)?growthReference(data,ids,kinds,year,base):{})
   };
 }
@@ -400,12 +412,12 @@ function budgetSourceGroups(data, kind) {
 function answerBudgetReview(query, data, view, explicitYears, selected, territories) {
   const subjectQuestion = /субъект|регион/.test(query);
   const review = /динамик/.test(query) && /структур/.test(query) && /общероссий|по россии/.test(query);
-  const contribution = /вклад|повлия/.test(query) && /измен|динамик/.test(query);
+  const contribution = /вклад|повлия/.test(query) && /измен|динамик|сложил\S* прирост/.test(query);
   const importance = /источник/.test(query) && /наибольш.*значен|крупнейш|основн.*источник/.test(query) && !contribution;
-  const shareRank = subjectQuestion && /дол/.test(query) && /существен|наибольш|сильнее/.test(query) && /измен/.test(query);
+  const shareRank = (subjectQuestion || territories.length>1) && /дол/.test(query) && /существен|наибольш|сильнее/.test(query) && /измен/.test(query);
   const absoluteRank = subjectQuestion && /абсолют/.test(query) && /наибольш|наименьш|лидир/.test(query);
   const growthRank = subjectQuestion && /лидир|лидер/.test(query) && /темп|рост/.test(query) && /сниж|паден/.test(query);
-  const overall = /консолидированн.*бюджет/.test(query) && /измен|динамик/.test(query);
+  const overall = /консолидированн.*бюджет/.test(query) && /измен|динамик|как менял/.test(query);
   const structure = /(?:изменилась|изменение) (?:структур|роль)/.test(query) && (!selected.length || /роль/.test(query));
   if (!(review || contribution || importance || shareRank || absoluteRank || growthRank || overall || structure)) return null;
 
@@ -477,9 +489,12 @@ function answerBudgetReview(query, data, view, explicitYears, selected, territor
           article(gap.group)+' · '+signedAnswer(gap.value,'п. п.')));
       }
     }
+    const showAmounts = !review && selected.length>0 && /сумм/.test(query);
     return {text:title(review?'Сравнение с итогом по РФ':'Структура доходов'),
-      table:answerTable(['Территория','Вид дохода',...years.map(y=>period(data,y)+', %'),'Изменение, п. п.'],
-        rows.map(row=>[label(row.id),article(row.group),...row.shares.map(value=>small(value)),small(row.delta,true)])),
+      table:answerTable(['Территория','Вид дохода',...years.flatMap(y=>[
+        ...(showAmounts?[period(data,y)+', млрд ₽']:[]),period(data,y)+', %']),'Изменение, п. п.'],
+        rows.map(row=>[label(row.id),article(row.group),...row.shares.flatMap((value,i)=>[
+          ...(showAmounts?[small(measure(data,row.id,years[i],row.group))]:[]),small(value)]),small(row.delta,true)])),
       conclusion:strongest ? sentence('Наибольшее изменение доли — '+label(strongest.id)+' · '+article(strongest.group)+' · '+signedAnswer(strongest.delta,'п. п.')) : 'Нет сопоставимых долей.',
       lines:comparison,
       ...(review?{reference:{...trend.table,title:'Динамика поступлений'},referenceNote:'В предоставленных бюджетных выгрузках подтверждены значения и различия. Отдельных документов, подтверждающих причины этих различий, в бюджетном наборе нет.'}:{}),
@@ -503,7 +518,8 @@ function answerBudgetReview(query, data, view, explicitYears, selected, territor
   }
 
   if (shareRank || absoluteRank || growthRank) {
-    const rows = subjects.flatMap(id=>kinds.map(group=>{
+    const scope = territories.length ? territories : subjects;
+    const rows = scope.flatMap(id=>kinds.map(group=>{
       const before = measure(data,id,base,group,shareRank?'share':'amount');
       const after = measure(data,id,year,group,shareRank?'share':'amount');
       return {id,group,before,after,delta:before===null||after===null?null:after-before,
@@ -525,10 +541,21 @@ function answerBudgetReview(query, data, view, explicitYears, selected, territor
           ...(growthRank?[small(row.growth,true),row.delta<0?'Снижение':'Лидер роста']:[])])),
       conclusion:growthRank?'Снижений в сопоставимых рядах: '+rows.filter(row=>row.delta<0).length+'.':
         display.length?sentence('Первый результат — '+label(display[0].id)+' · '+signedAnswer(display[0].delta,shareRank?'п. п.':'млрд ₽')):'Подходящих значений нет.',
-      note:count(rows.length,subjects.length*kinds.length)+(absoluteRank?' Минимум рассчитан среди положительных приростов.':'')};
+      note:count(rows.length,scope.length*kinds.length)+(absoluteRank?' Минимум рассчитан среди положительных приростов.':'')};
   }
 
-  if (overall && ids.length) return budgetTrend(data,ids,kinds,years,title('Динамика доходов'));
+  if (overall && ids.length) {
+    const result = budgetTrend(data,ids,kinds,years,title('Динамика доходов'));
+    if (/темп к предыдущему году/.test(query)) {
+      result.reference=answerTable(['Территория','Вид дохода','Период','Темп роста, %','Прирост, %'],
+        ids.flatMap(id=>kinds.flatMap(kind=>years.slice(1).map(y=>{
+          const growth=measure(data,id,y,kind,'growth',y-1);
+          return [label(id),article(kind),period(data,y),small(growth===null?null:100+growth),small(growth,true)];
+        }))),'Темп к предыдущему году');
+      result.referenceNote='Темп роста равен 100 % плюс прирост к предыдущему году.';
+    }
+    return result;
+  }
   return null;
 }
 
@@ -682,6 +709,9 @@ function answerBudgetRank(query, data, view, years, category, territories) {
   const indexes = [...new Set([0,above,index,below])].filter(i=>i>=0).sort((a,b)=>a-b);
   return {
     text:`${data.regions.get(id)} · ${places[index]}-е место из ${rows.length} · ${data.categories.get(category)} · ${period(data,year)}`,
+    chart:{kind:'bars',title:measures[metric].join(', '),points:indexes.map(i=>({
+      label:data.regions.get(rows[i].id),value:rows[i].value,text:answerCell(rows[i].value,measures[metric][1])
+    }))},
     table:answerTable(['Место','Территория',`${measures[metric][0]}, ${measures[metric][1]}`],
       indexes.map(i=>[answerNumber(places[i]),data.regions.get(rows[i].id)+(i===index?' (запрошенная)':''),answerNumber(rows[i].value)])),
     note:`Рейтинг по убыванию среди территорий одного уровня. Одинаковым значениям присвоено одно место. Без значения: ${scope.length-rows.length}.`
@@ -765,6 +795,9 @@ function answerBudget(question, data, view) {
   const resolution = resolveIncomeNames(question,data,view);
   if (resolution.error) return resolution.error;
   const {selected,context: questionContext} = resolution;
+  if (!selected.length && /использовани\S* имущества/.test(query)) {
+    return unavailable('Уточните статью доходов от использования имущества по названию или коду в фильтре «Вид дохода».');
+  }
   const explicitYears = [...new Set((key(questionContext).match(/\b(?:19|20|21|22)\d{2}\b/g) || []).map(Number))];
   const invalid = explicitYears.find(year => !data.periods.has(year));
   if (invalid) return unavailable(`За ${invalid} год данных нет. Доступны ${data.years.join(', ')}.`);
@@ -790,6 +823,13 @@ function answerBudget(question, data, view) {
     [view.category, !structure && (trending || /сравн.*видов/.test(query)) ? view.other : ''].filter(Boolean);
   const [kind] = kinds;
   const territories = requestedRegions(questionContext, data);
+  if(territories.length>1 && explicitYears.length===2 && /как расположат|ранжиру/.test(query) && /изменен|прирост/.test(query)){
+    const years=explicitYears.toSorted((a,b)=>a-b);
+    const result=budgetTrend(data,territories,kinds,years,'Изменение доходов выбранных территорий');
+    const column=2+years.length;
+    result.table.rows.sort((a,b)=>(b[column].value??-Infinity)-(a[column].value??-Infinity));
+    return result;
+  }
   const extended = (selected.length>1 && /какое место|на каком месте|место .* в рейтинге|позици.*занима|ранг/.test(query) ?
     {text:'В запросе несколько статей отчёта. Для места в рейтинге уточните одну статью по названию или коду.',lines:selected.map(id=>data.categories.get(id)+' · '+id)} :
     answerBudgetRank(query,data,view,explicitYears,kind,territories)) ||
@@ -989,7 +1029,7 @@ function table(headers, rows, headerCells) {
 function answerTableContent({headers,rows}, sort) {
   const numeric = headers.map((_,column)=>rows.some(row=>row[column]?.value !== undefined));
   const sorted = sort ? rows.toSorted((a,b)=>{
-    const first = a[sort.column].value, second = b[sort.column].value;
+    const first = a[sort.column]?.value ?? null, second = b[sort.column]?.value ?? null;
     if (first===null || second===null) return Number(first===null)-Number(second===null);
     return sort.ascending ? first-second : second-first;
   }) : rows;
@@ -1028,12 +1068,23 @@ function bindAnswerTableSort(container, model) {
 export function budgetAnswerMarkup(result, conclusionFirst = true) {
   const periodLabel = result.periodLabel ? '<span class="answer-period">'+escape(result.periodLabel)+' · </span>' : '';
   const conclusion = result.conclusion ? '<p class="answer-conclusion"><strong>Вывод.</strong> '+periodLabel+escape(result.conclusion)+'</p>' : '';
-  return '<strong>'+escape(result.text)+'</strong>'+
-    (conclusionFirst?conclusion:'')+
-    (result.lines?.length?'<ul>'+result.lines.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':'')+
+  const heading = '<p class="answer-heading"><strong>'+escape(result.text)+'</strong></p>';
+  const {amount} = result;
+  const value = amount?.value;
+  const scaled = Number.isFinite(value) && value!==0 && Math.abs(value)<1 ?
+    Math.abs(value)<.001 ? [value*1e9,'₽'] : [value*1000,'млн ₽'] :
+    Number.isFinite(value) && Math.abs(value)>=1000 ? [value/1000,'трлн ₽'] : null;
+  const lines = scaled ? [amount.label+' — '+(scaled[1]==='трлн ₽' ?
+    new Intl.NumberFormat('ru-RU',{maximumFractionDigits:6}).format(scaled[0])+' '+scaled[1] :
+    answerCell(scaled[0],scaled[1]))] : result.lines;
+  return (conclusionFirst && conclusion ? conclusion+heading : heading)+
+    (lines?.length===1?'<p>'+escape(lines[0])+'</p>':
+      lines?.length?'<ul>'+lines.map(line=>'<li>'+escape(line)+'</li>').join('')+'</ul>':'')+
+    (result.chart?answerChart(result.chart):'')+
     (result.table?.rows.length?renderAnswerTable(result.table):'')+
     (result.note?'<p class="muted">'+escape(result.note)+'</p>':'')+
-    (result.reference?.rows.length?renderAnswerTable(result.reference)+'<p class="muted">'+escape(result.referenceNote)+'</p>':'')+
+    (result.reference?.rows.length?'<details><summary>Справочное сравнение</summary>'+renderAnswerTable(result.reference)+
+      '<p class="muted">'+escape(result.referenceNote)+'</p></details>':'')+
     (conclusionFirst?'':conclusion);
 }
 
