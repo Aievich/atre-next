@@ -9,7 +9,8 @@ if(createHash('sha256').update(largePdf).digest('hex')!=='55304af87b0fe141dc7a7e
 await mkdir('dist/materials/volna-preemstvennosti',{recursive:true});
 await writeFile('dist/materials/volna-preemstvennosti/volna-preemstvennosti.pdf',largePdf);
 for(const [from,to] of [['src/report-visuals.mjs','dist/report-visuals.mjs'],['src/voice-commands.mjs','dist/voice-commands.mjs'],['src/voice-control.mjs','dist/voice-control.mjs'],['src/voice-control.css','dist/voice-control.css'],['src/report-reading.mjs','dist/report-reading.mjs'],['src/polymer-report.mjs','dist/polymer-report.mjs'],['src/polymer-report.css','dist/polymer-report.css'],['index.html','dist/index.html'],['src/data-model.mjs','dist/data-model.mjs'],['src/dataset-sources.mjs','dist/dataset-sources.mjs'],['src/geo-experience.mjs','dist/geo-experience.mjs'],['src/annotations.mjs','dist/annotations.mjs'],['src/annotations.css','dist/annotations.css'],['src/app.js','dist/app.js'],['src/style.css','dist/style.css'],['src/experience.css','dist/experience.css'],['src/lib.mjs','dist/lib.mjs'],['src/experience.mjs','dist/experience.mjs']])await copyFile(from,to);
-for (const module of ['digital-report','digital-report-controls']) await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
+for (const module of ['digital-report','digital-report-controls','polymer-paragraphs','polymer-summary','polymer-interactive']) await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
+await copyFile('src/polymer-interactive.css','dist/polymer-interactive.css');
 await mkdir('dist/data',{recursive:true});
 await copyFile('src/publications.mjs','dist/publications.mjs');
 await copyFile('src/publications.css','dist/publications.css');

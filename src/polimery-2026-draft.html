@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Полимеры · рабочий черновик АТРЭ</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/experience.css">
+  <link rel="stylesheet" href="/annotations.css">
+  <link rel="stylesheet" href="/publications.css">
+  <link rel="stylesheet" href="/polymer-report.css">
+  <link rel="stylesheet" href="/polymer-interactive.css">
+</head>
+<body id="polymer-draft">
+  <div class="container">
+    <p class="eyebrow">Рабочий черновик доклада</p>
+    <a href="/#/study/polimery-2026">Действующая версия на сайте ↗</a>
+  </div>
+  <main id="main">
+    <p class="container" role="status">Загружаем доклад…</p>
+  </main>
+  <script type="module">
+    import {loadPolymer} from '/polymer-report.mjs';
+    import {renderInteractivePolymer} from '/polymer-interactive.mjs';
+    import {datasets} from '/annotations.mjs';
+    import {renderTags} from '/publications.mjs';
+    import {citationText} from '/experience.mjs';
+    const main = document.querySelector('#main');
+    try {
+      const response = await fetch('/data/source-corpus.json');
+      if (!response.ok) throw new Error('Не удалось загрузить каталог материалов.');
+      const corpus = await response.json();
+      const report = await loadPolymer(corpus);
+      const material = corpus.materials.find(item => item.id === 'polimery-2026');
+      const allDatasets = datasets(corpus);
+      renderInteractivePolymer(corpus, report, main, allDatasets, new URLSearchParams(location.search).get('section'));
+      main.querySelector('.polymer-hero .lead').insertAdjacentHTML('afterend', renderTags(material));
+
+      for (const link of main.querySelectorAll('a[href^="#/"]')) {
+        link.setAttribute('href', '/' + link.getAttribute('href'));
+      }
+
+      const citationButton = main.querySelector('[data-cite]');
+      citationButton.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(citationText(material, material, location.origin));
+          citationButton.textContent = 'Цитирование скопировано';
+        } catch {
+          citationButton.textContent = 'Не удалось скопировать цитирование';
+        }
+      });
+
+    } catch (error) {
+      const status = document.createElement('p');
+      status.className = 'container';
+      status.setAttribute('role', 'alert');
+      status.textContent = error.message;
+      main.prepend(status);
+    }
+  </script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 import {digitalReports} from './digital-report.mjs';
 import {installVoiceControl,voiceButton} from './voice-control.mjs';
 import {createVoiceContentRoutes} from './voice-commands.mjs';
-import {loadPolymer,renderPolymerReport} from './polymer-report.mjs';
+import {loadPolymer} from './polymer-report.mjs';
+import {renderInteractivePolymer} from './polymer-interactive.mjs';
 import {datasets,atlasLayers,clientPage,enhanceHome,stopHero,otherAtlas,layerPicker,flipBack,datasetInsight,sliceState} from './annotations.mjs';
 import {renderHome,renderHomeSwitch,renderConsultingHome,bindHeroShowcase,renderOverview,renderComparison,parseAtlasState,allMetricsCsv,citationText} from './experience.mjs';
 import {esc as e,norm,search,fmt,signed,metrics,csvRows,buildSearchIndex,answerChart,assistantRoute} from './lib.mjs';
@@ -128,7 +129,7 @@ function studyList(params) {
 }
 function table(d){return `<div class="dataset"><div class="dataset-heading"><h3>${e(d.title||d.id)}</h3>${d.csvPath?a(d.csvPath,'CSV ↓','small-link'):''}</div><div class="table-scroll"><table><thead><tr>${(d.columns||[]).map(c=>`<th><button data-sort="${e(d.materialId+'|'+d.id+'|'+c.name)}">${e(c.label||c.name)} ${c.unit?`<small>${e(c.unit)}</small>`:''} ↕</button></th>`).join('')}</tr></thead><tbody>${(d.rows||[]).map(r=>`<tr>${d.columns.map(c=>`<td>${e(typeof r[c.name]==='number'?fmt(r[c.name],c.decimals??2):r[c.name]??'Нет данных')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="caption">${source(d.sourceHref,d.sourcePage?'Источник · PDF, с. '+d.sourcePage:'Источник ↗')}${(d.limitations||[]).map(e).join(' ')}</p></div>`}
 function prose(text){return String(text||'').split(/\n\s*\n/).filter(Boolean).map(p=>`<p>${e(p).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[\^([^\]]+)\]/g,'<sup>$1</sup>')}</p>`).join('')}
-function study(id){if(id==='polimery-2026'){renderPolymerReport(C,polymerDigital,main,datasets(C));main.querySelector('.polymer-hero .lead').insertAdjacentHTML('afterend',renderTags(materials.find(material=>material.id===id)));const section=new URLSearchParams(location.hash.split('?')[1]).get('section');const target=section&&document.getElementById('polymer-'+section);if(target){if(target.matches('details'))target.open=true;target.scrollIntoView();}return;}const params=new URLSearchParams(location.hash.split('?')[1]);const back=safeReturn(params.get('return'));const atlasUrl=back?'#'+back:'#/geoanalytics?dataset=territories&regions=siberia,northwest&compare=siberia,northwest';const m=materials.find(m=>m.id===id);if(!m)return notFound();if(digitalReports.has(id)){
+function study(id){if(id==='polimery-2026'){const material=materials.find(item=>item.id===id);const section=new URLSearchParams(location.hash.split('?')[1]).get('section');renderInteractivePolymer(C,polymerDigital,main,datasets(C),section);main.querySelector('.polymer-hero .lead').insertAdjacentHTML('afterend',renderTags(material));return;}const params=new URLSearchParams(location.hash.split('?')[1]);const back=safeReturn(params.get('return'));const atlasUrl=back?'#'+back:'#/geoanalytics?dataset=territories&regions=siberia,northwest&compare=siberia,northwest';const m=materials.find(m=>m.id===id);if(!m)return notFound();if(digitalReports.has(id)){
   const dataset = datasets(C).find(item=>item.materialId===id);
   main.innerHTML = `<div class="container digital-report-actions">${renderTags(m)}<div class="actions">
     ${back?a('#'+back,'← К сравнению','button secondary'):''}

@@ -5,7 +5,7 @@ export function bindDigitalReport(root) {
 		root.addEventListener(`click`, function(t) {
 			var n = t.target.closest(`[data-toggle-row]`);
 			if (n) {
-				var r = root.getElementById(n.getAttribute(`aria-controls`)), i = n.getAttribute(`aria-expanded`) !== `true`;
+				var r = (root.ownerDocument ?? root).getElementById(n.getAttribute(`aria-controls`)), i = n.getAttribute(`aria-expanded`) !== `true`;
 				n.setAttribute(`aria-expanded`, String(i)), r && (r.hidden = !i);
 			} else {
 				var a = t.target.closest(`.th-sort`);
