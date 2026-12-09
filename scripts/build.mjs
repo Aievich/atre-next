@@ -20,9 +20,20 @@ for (const asset of ['budget-platform.mjs','budget-platform-runtime.mjs','budget
   await copyFile('src/'+asset,'dist/'+asset);
 await copyFile('src/geoanalytics.css','dist/geoanalytics.css');
 await copyFile('src/agency.css','dist/agency.css');
-await copyFile('data/agency-expertise.json','dist/data/agency-expertise.json');
+// Project and client names are allowed by default. The private-content-free mode
+// omits project records entirely; it is not authentication or a substitute for review.
+const omitClientProjects=process.env.ATRE_OMIT_CLIENT_PROJECTS==='1';
+async function copyPublicData(name) {
+  const data=JSON.parse(await readFile('data/'+name,'utf8'));
+  if (omitClientProjects) {
+    data.projects=[];
+    if (name==='agency-expertise.json') { data.legacy={}; data.partners=[]; }
+  }
+  await writeFile('dist/data/'+name,JSON.stringify(data));
+}
+await copyPublicData('agency-expertise.json');
 for(const year of [2025,2026])await copyFile('data/geoeconomics-'+year+'.json','dist/data/geoeconomics-'+year+'.json');
-await copyFile('data/source-corpus.json','dist/data/source-corpus.json');
+await copyPublicData('source-corpus.json');
 await copyFile('data/provenance.json','dist/data/provenance.json');
 await mkdir('dist/employee',{recursive:true});await copyFile('index.html','dist/employee/index.html');
 await buildBudgetShowcase();

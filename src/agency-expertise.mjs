@@ -160,6 +160,7 @@ export function projectsPage(main,corpus,data,projects,params) {
   };
   main.innerHTML = `<div class="container agency-page">${aboutNav('projects')}
     ${heading('Проектный опыт','Проекты и примеры работы АТРЭ по практикам и секторам. В карточке проекта показаны доступные сведения; результаты приводятся при наличии подтверждённого описания.')}
+    ${!filters.practice&&!filters.sector&&!filters.query?`<section class="agency-featured-projects"><p class="eyebrow">ПРИМЕРЫ РАБОТ</p><h2>Опыт в контексте задач</h2><div>${['project-29','project-38'].map(id=>projects.find(project=>project.id===id)).filter(Boolean).map(project=>`<article><p class="eyebrow">ПРОЕКТНЫЙ ОПЫТ</p><h3>${link(projectHref(project.id),project.title)}</h3>${publicCaseTopics[project.id]?`<p>${e(publicCaseTopics[project.id])}</p>`:''}<p class="caption">Формулировка по презентации требует проверки.</p></article>`).join('')}</div></section>`:''}
     <form class="agency-filter" data-project-filters>
       ${filterSelect('practice',data.practices.map(p=>[p.id,p.title]),params)}
       ${filterSelect('sector',sectors.map(([id])=>[id,sectorName(id)]),params)}

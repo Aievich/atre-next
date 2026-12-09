@@ -7,3 +7,5 @@
 .hero-data .hero-map{min-height:240px;height:240px}.hero-data .hero-map svg{height:240px}.hero-slide-values{height:175px;min-height:175px;overflow:hidden}.hero-slide-head{min-height:36px}.hero-attribution{min-height:125px}.hero-attribution p{line-height:1.45}.hero-slide-values .builder-series h3{font-size:14px}.hero-slide-values .builder-bar{margin:8px 0}
 
 .hero-slide-values .geo-values>div{line-height:1.3;padding:2px 0}.hero-slide-values .geo-values>small{line-height:1.3;margin-top:7px}
+
+.client-page>.page-heading{padding:clamp(40px,6vw,90px) 0;border-bottom:1px solid #c8d8d9}.client-page>.page-heading h1{font-size:clamp(2.5rem,5vw,5rem);letter-spacing:-.04em;line-height:1.06}.client-page>.note{border-left:3px solid #d88a5f}.client-workspace{border-top:1px solid #c8d8d9;padding-top:clamp(35px,5vw,70px)}

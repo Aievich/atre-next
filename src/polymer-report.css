@@ -91,3 +91,6 @@
   color: #15556d;
   font-weight: 600;
 }
+
+/* Общая типографика, элементы доклада и исходные данные сохранены. */
+.polymer-report .polymer-hero{padding-block:clamp(48px,6vw,90px);border-bottom:1px solid #c8d8d9}.polymer-report .polymer-hero h1{font-size:clamp(2.4rem,5vw,5rem);line-height:1.04}.polymer-report .polymer-toc button:focus-visible{outline:3px solid #d88a5f;outline-offset:3px}

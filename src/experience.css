@@ -16,3 +16,6 @@
 .assistant-settings { margin: 4px 0 14px; }
 .assistant-settings summary { cursor: pointer; font-weight: 600; }
 .assistant-settings .assistant-context { margin: 12px 0 0; padding-bottom: 12px; }
+
+/* Общая композиция главной в стилистике раздела консалтинга. */
+.consulting-home .consulting-resources,.consulting-home .consulting-news{padding-block:clamp(65px,8vw,125px)}.consulting-home .consulting-resources h2,.consulting-home .consulting-news h2{letter-spacing:-.035em}.consulting-home .consulting-contact{padding-block:clamp(50px,7vw,100px)}

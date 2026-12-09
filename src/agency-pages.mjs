@@ -135,7 +135,7 @@ export function pressRequestHref(data) {
 }
 
 export function mediaPage(main) {
-  main.innerHTML = `<div class="container agency-page">
+  main.innerHTML = `<div class="container agency-page agency-media-page">
     <header class="page-heading"><div><h1>Для СМИ</h1><p class="lead">Экспертные комментарии, интервью и публикации АТРЭ.</p></div></header>
     <section class="media-publications"><h2>АТРЭ в СМИ</h2><div class="agency-grid">
     ${media.map(([date,source,title,note,url])=>`<article class="agency-panel"><p class="eyebrow">${source} · <time datetime="${date}">${day.format(new Date(date))}</time></p><h3>${outbound(url,title)}</h3><p>${note}</p></article>`).join('')}
@@ -220,7 +220,7 @@ function bindTeamProfiles(main,data) {
 }
 
 export function teamPage(main,data) {
-  main.innerHTML = `<div class="container agency-page">${aboutNav('team')}
+  main.innerHTML = `<div class="container agency-page agency-team-page">${aboutNav('team')}
     <header class="page-heading"><div><h1>Команда АТРЭ</h1><p class="lead">Опыт консалтинга, науки, государственного управления и крупного бизнеса.</p></div></header>
     ${teamCards(data,team)}
   </div>`;
@@ -261,7 +261,7 @@ export function partnersPage(main,data) {
 
 export function aboutPage(main,data,projects) {
   const selected = ['appendix-11-03','appendix-13-02','appendix-17-02'].map(id=>projects.find(p=>p.id===id)).filter(Boolean);
-  main.innerHTML = `<div class="container agency-page">
+  main.innerHTML = `<div class="container agency-page agency-about">
     ${aboutNav('about')}
     <header class="page-heading"><div><h1>Об АТРЭ</h1><p class="lead">Агентство трансформации и развития экономики помогает компаниям, отраслям и государству разрабатывать стратегии и воплощать их в проектах.</p></div><img class="agency-mark" src="/brand/logo-mark-dark.svg" alt=""></header>
     <div class="agency-grid agency-numbers">
@@ -271,6 +271,7 @@ export function aboutPage(main,data,projects) {
         <strong>Топ-10</strong><span>Стратегический консалтинг России по данным RAEX, 2026 ↗</span></a>
       <div class="agency-panel"><strong>500 млрд руб.</strong><p>Совокупная годовая прибыль компаний-клиентов</p></div>
     </div>
+    <section class="agency-about-story"><p class="eyebrow">НАШ ПОДХОД</p><div><h2>От исследования — к решениям</h2><p>Мы соединяем отраслевую экспертизу, анализ данных и понимание институциональной среды, чтобы обосновывать стратегии и проекты развития.</p><a href="#/topics">Узнать об экспертизе ↗</a></div></section>
     <section class="agency-section"><div class="section-title"><h2>Проектный опыт</h2><a href="#/about/projects">Все проекты</a></div>
       ${projectCards(selected)}
     </section>

@@ -339,3 +339,5 @@
 .news-compact-feed .news-list-entry { padding:14px 0; border-bottom:1px solid #ccdadd; }
 .news-compact-feed :is(h2,p) { margin:0; }
 .news-compact-feed h2 { font-size:19px; }
+
+.news-featured{background:linear-gradient(120deg,#0d374b,#216076);border:0;color:#fff;padding:clamp(35px,6vw,80px)}.news-featured a{color:inherit}.news-featured .caption{color:#c4dbe0}.news-featured h2{max-width:900px;letter-spacing:-.035em}.news-featured>p:last-child{max-width:650px;line-height:1.6}

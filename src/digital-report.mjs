@@ -29,7 +29,9 @@ class DigitalReport extends HTMLElement {
         styles.addEventListener('error',resolve,{once:true});
       });
       const root = this.shadowRoot;
-      root.replaceChildren(styles,template.content);
+      const editorial=document.createElement('style');
+      editorial.textContent=`h1,h2,h3{letter-spacing:-.035em} a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d88a5f;outline-offset:3px}`;
+      root.replaceChildren(styles,editorial,template.content);
       this.cleanup = bindDigitalReport(root);
 
       const show = id=>{

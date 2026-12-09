@@ -74,6 +74,7 @@ function studyList(params) {
   const tag = params.get('tag') || '';
   main.innerHTML = `<div class="container">
     ${heading('ИССЛЕДОВАНИЯ','Знание, с которым<br>можно работать.','Доклады, цифровые публикации и мониторинги — с источниками и доступными данными.')}
+    ${materials[0]?`<section class="catalog-feature"><div class="catalog-feature-art" aria-hidden="true"></div><div><p class="eyebrow">ИССЛЕДОВАНИЕ АТРЭ</p><h2>${e(materials[0].title)}</h2><p>${e(materials[0].summary||materials[0].description||'Анализ тенденций и данных — с возможностью перейти к материалу и его источникам.')}</p>${a(href(materials[0]),'Открыть исследование ↗','catalog-feature-link')}</div></section>`:''}
     <div class="filterbar catalog-filterbar">
       <label>Поиск<input id="catalog-query" placeholder="Название или ключевое слово" aria-label="Фильтр исследований"></label>
       <label>Формат<select id="catalog-type">
