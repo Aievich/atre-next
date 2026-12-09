@@ -1,3 +1,5 @@
+import {publicCaseTopics} from './consulting-content.mjs';
+import {consultingLanding,consultingDetail} from './consulting-pilot.mjs';
 import {esc as e,norm} from './lib.mjs';
 import {matchesTaxonomy,sectors,taxonomySelect} from './taxonomy.mjs';
 import {carouselControls,slideAttributes} from './publications.mjs';
@@ -5,7 +7,7 @@ import {carouselControls,slideAttributes} from './publications.mjs';
 const projectsRoute = '#/about/projects';
 const sectorNames = new Map(sectors);
 const extraSectors = new Set(['sport','consumer','labor']);
-const researchPractices = {
+export const researchPractices = {
   'cod-2026':['digital-transformation','strategy'],
   'sport-2026':['operations','investment'],
   'ved-platezhi-2026':['investment','international'],
@@ -110,10 +112,10 @@ export function agencyProjects(corpus,data) {
   });
 }
 
-export function matchProjects(projects,{practice,sector,topic,query}) {
+export function matchProjects(projects,{practice,sector,query}) {
   const term = norm(query);
   return projects.filter(item=>(!practice||item.practices.includes(practice)) &&
-    (!sector||item.sectors.includes(sector)) && (!topic||item.topics.includes(topic)) &&
+    (!sector||item.sectors.includes(sector)) &&
     (!term||norm([item.title,item.legacyTitle].join(' ')).includes(term)));
 }
 
@@ -140,13 +142,13 @@ export function projectCards(items, catalog=false) {
     </article>`).join('')}</div>`;
 }
 
-const projectFilters = {practice:'Практика',sector:'Сектор',topic:'Тема'};
+const projectFilters = {practice:'Практика',sector:'Сектор'};
 function filterSelect(key,options,params) {
-  return taxonomySelect(key,projectFilters[key],options,params.get(key),{practice:'Все практики',sector:'Все секторы',topic:'Все темы'}[key]);
+  return taxonomySelect(key,projectFilters[key],options,params.get(key),{practice:'Все практики',sector:'Все секторы'}[key]);
 }
 
 export function projectsPage(main,corpus,data,projects,params) {
-  const filters = {practice:params.get('practice'),sector:params.get('sector'),topic:params.get('topic'),query:params.get('q')||''};
+  const filters = {practice:params.get('practice'),sector:params.get('sector'),query:params.get('q')||''};
   const rows = matchProjects(projects,filters);
   const pageSize = 24;
   const lastPage = Math.max(1,Math.ceil(rows.length/pageSize));
@@ -157,11 +159,10 @@ export function projectsPage(main,corpus,data,projects,params) {
     return hrefWith(projectsRoute,next);
   };
   main.innerHTML = `<div class="container agency-page">${aboutNav('projects')}
-    ${heading('Проектный опыт','Проекты и примеры работы АТРЭ по практикам и секторам.')}
+    ${heading('Проектный опыт','Проекты и примеры работы АТРЭ по практикам и секторам. В карточке проекта показаны доступные сведения; результаты приводятся при наличии подтверждённого описания.')}
     <form class="agency-filter" data-project-filters>
       ${filterSelect('practice',data.practices.map(p=>[p.id,p.title]),params)}
       ${filterSelect('sector',sectors.map(([id])=>[id,sectorName(id)]),params)}
-      ${filterSelect('topic',corpus.topics.map(t=>[t.id,t.short]),params)}
       <label>Название проекта<input type="search" name="q" placeholder="Проект или организация" value="${e(filters.query)}"></label>
       <button type="submit" class="button dark">Найти</button>
     </form>
@@ -185,47 +186,45 @@ export function projectsPage(main,corpus,data,projects,params) {
 export function projectPage(main,corpus,data,project) {
   const industries = project.sectors.map(id=>link(sectorHref(id),sectorName(id),'tag'));
   const practices = project.practices.map(id=>link(practiceHref(id),data.practices.find(p=>p.id===id).title,'tag'));
-  const themes = project.topics.map(id=>link('#/topic/'+id,corpus.topics.find(t=>t.id===id)?.short||id,'tag'));
   main.innerHTML = `<div class="container agency-page">${aboutNav('projects')}
     ${link(projectsRoute,'← Проектный опыт','breadcrumb')}${heading(project.title)}
     <article class="agency-panel agency-project-detail">
-      ${project.summary?`<p>${e(project.summary)}</p>`:''}
+      ${project.summary?`<h2>О работе</h2><p>${e(project.summary)}</p>`:`<h2>О работе</h2>${publicCaseTopics[project.id]?`<p>${e(publicCaseTopics[project.id])}</p>`:''}${!project.disclosureNote||project.sourceSlide?'<p>Подробные сведения о выполненных работах и результатах требуют уточнения.</p>':''}`}
       ${project.result?`<h2>Результат</h2><p>${e(project.result)}</p>`:''}
       ${project.legacyTitle?`<p class="caption">Название в ранее опубликованном каталоге — ${e(project.legacyTitle)}.</p>`:''}
-      ${!project.sourceSlide&&project.disclosureNote?`<p class="caption">${e(project.disclosureNote)}</p>`:''}
+      ${project.sourceSlide?'<p class="caption">Название приведено по презентации; формулировку и допустимость раскрытия необходимо проверить.</p>':project.disclosureNote?`<p class="caption">${e(project.disclosureNote)}</p>`:''}
       ${practices.length?`<h2>Практики</h2><div class="agency-tags">${practices.join('')}</div>`:''}
       ${industries.length?`<h2>Секторы</h2><div class="agency-tags">${industries.join('')}</div>`:''}
-      ${themes.length?`<h2>Темы исследований</h2><div class="agency-tags">${themes.join('')}</div>`:''}
     </article>
   </div>`;
 }
 
 function directionsNav(mode) {
   return `<nav class="agency-subnav" aria-label="Группировка направлений">
-    ${[['practices','Практики'],['sectors','Секторы'],['themes','Темы исследований']].map(([id,name])=>
+    ${[['practices','Практики'],['sectors','Секторы']].map(([id,name])=>
       `<a href="#/topics${id==='practices'?'':'?view='+id}"${id===mode?' aria-current="page"':''}>${name}</a>`).join('')}</nav>`;
 }
 
 export function directionsPage(main,corpus,data,projects,mode) {
+  consultingLanding(main,data,projects);
+  return;
   const renderSectors = list => `<div class="agency-grid">${list.map(([id])=>`<article class="agency-panel">
     <h3>${link(sectorHref(id),sectorName(id))}</h3><p class="caption">Проектов: ${matchProjects(projects,{sector:id}).length}
       · Исследований: ${corpus.materials.filter(m=>matchesTaxonomy(corpus,m,{sector:id})).length}</p></article>`).join('')}</div>`;
   const grouping = mode==='sectors' ?
     renderSectors(sectors.filter(([id])=>!extraSectors.has(id)))+
       `<h2 class="agency-secondary-title">Другие отрасли в исследованиях</h2>${renderSectors(sectors.filter(([id])=>extraSectors.has(id)))}` :
-    mode==='themes' ?
-      `<div class="agency-grid">${corpus.topics.map(t=>`<article class="agency-panel"><h3>${link('#/topic/'+t.id,t.short)}</h3>
-      <p class="caption">Исследований: ${corpus.materials.filter(m=>m.topics.includes(t.id)).length}</p></article>`).join('')}</div>` :
       `<div class="agency-grid">${data.practices.map(p=>`<article class="agency-panel">
         <h3>${link(practiceHref(p.id),p.title)}</h3><p>${e(p.directions.map(d=>d.title).join(' · '))}</p>
         <p class="caption">Проектов: ${matchProjects(projects,{practice:p.id}).length}</p></article>`).join('')}</div>`;
-  const selected = ['sectors','themes'].includes(mode)?mode:'practices';
+  const selected = mode==='sectors'?'sectors':'practices';
   main.innerHTML = `<div class="container agency-page">
     ${heading('Консалтинг','Выберите практику по задаче или сектор по отрасли.')}
     ${directionsNav(selected)}${grouping}</div>`;
 }
 
 export function expertisePage(main,corpus,data,projects,type,id,renderStudies) {
+  if (consultingDetail(main,corpus,data,projects,type,id,(material,kind,key)=>kind==='practice' ? Boolean(researchPractices[material.id]?.includes(key)) : matchesTaxonomy(corpus,material,{sector:key}))) return true;
   const practice = type==='practice'&&data.practices.find(p=>p.id===id);
   const title = practice?.title || (type==='sector'&&sectorName(id));
   if (!title) return false;
@@ -241,7 +240,7 @@ export function expertisePage(main,corpus,data,projects,type,id,renderStudies) {
     ${relatedPractices.length?`<section class="agency-section"><h2>Практики сектора</h2><div class="agency-tags">${relatedPractices.map(key=>
       link(practiceHref(key),data.practices.find(p=>p.id===key).title,'tag')).join('')}</div></section>`:''}
     ${rows.length?`<section class="agency-section"><div class="section-title"><h2>Проектный опыт</h2>
-      ${link(projectsRoute+'?'+new URLSearchParams({[type]:id}),'Все проекты ('+rows.length+')')}</div>${projectCards(rows.slice(0,6))}</section>`:''}
+      ${link(projectsRoute+'?'+new URLSearchParams({[type]:id}),'Все проекты')}</div>${projectCards(rows.slice(0,6))}</section>`:''}
     ${research.length?`<section class="agency-section"><h2>Исследования и данные</h2>${renderStudies(research)}</section>`:''}
     ${!practice&&!rows.length&&!research.length?'<p class="empty">По этому сектору пока нет связанных материалов или проектов в каталоге.</p>':''}
   </div>`;

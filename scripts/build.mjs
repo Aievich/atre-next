@@ -15,7 +15,7 @@ await mkdir('dist/data',{recursive:true});
 await copyFile('src/publications.mjs','dist/publications.mjs');
 await copyFile('src/publications.css','dist/publications.css');
 await copyFile('data/news.json','dist/data/news.json');
-for(const module of ['agency-pages','team-profiles','agency-expertise','regional-budgets','taxonomy','geoanalytics','demo-subscription','desktop-layout'])await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
+for(const module of ['consulting-content','consulting-pilot','agency-pages','team-profiles','agency-expertise','regional-budgets','taxonomy','geoanalytics','demo-subscription','desktop-layout'])await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
 for (const asset of ['budget-platform.mjs','budget-platform-runtime.mjs','budget-platform-panel.css','budget-platform-panel.html'])
   await copyFile('src/'+asset,'dist/'+asset);
 await copyFile('src/geoanalytics.css','dist/geoanalytics.css');
