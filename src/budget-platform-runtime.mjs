@@ -2006,6 +2006,13 @@ function draw() {
     <span>${data.regions.size} территорий · ${data.years.length} периода · ${data.categories.size} вида дохода</span>`;
   const rows = slice();
   renderMap(new Map(rows.map(({id, value}) => [id, value])));
+  if (host.unifiedMap && !host.side) {
+    const mode=incomeActive ? $('territory-level').value : 'subject';
+    const [description,unit]=measures[view.metric==='structure'?'amount':view.metric];
+    const districtNames=new Map([...data.territoryMeta.values()].filter(meta=>meta.level==='district').map(meta=>[meta.district,meta.name]));
+    const assignments=[...data.territoryMeta.values()].filter(meta=>meta.level==='subject'&&meta.district).map(meta=>({name:meta.name,district:districtNames.get(meta.district)})).filter(item=>item.district);
+    host.dispatchEvent(new CustomEvent('atre-map-data',{bubbles:true,composed:true,detail:{kind:mode==='subject'?'regions':'districts',rows:rows.map(({id,value})=>({name:data.regions.get(id),value})),assignments,unit,label:description+' · '+period(data,view.year)+(mode==='district'?' · федеральные округа':'')}}));
+  }
   if (['delta', 'growth'].includes(view.metric) && !comparable(data, view.year, view.base)) {
     $('map-sub').textContent = view.base ? 'Периоды разной длины. Для расчёта нужен сопоставимый базовый год.' :
       'Выберите более ранний базовый год для расчёта изменения.';
@@ -2036,6 +2043,16 @@ function setRegion(id, remove = false) {
   }
   draw();
 }
+if (host.unifiedMap) host.addEventListener('atre-map-level',event=>{
+  const select=$('territory-level');const level=event.detail?.level;
+  if(!['subject','district'].includes(level))return;
+  select.value=level;select.dispatchEvent(new Event('change',{bubbles:true}));
+},{signal});
+if (host.unifiedMap) host.addEventListener('atre-map-select',event=>{
+  const name=event.detail?.name;if(!name)return;const id=regionKey(name);
+  if(!data.regions.has(id)){view.focusedRegion='';view.regions=[];draw();$('rank-detail').textContent=name+' · нет данных в бюджетном наборе';return;}
+  view.focusedRegion=id;view.regions=[id];draw();
+},{signal});
 for (const id of ['year', 'category', 'metric', 'base', 'other-category']) {
   $(id).addEventListener('change', event => {
     const value = event.target.value;

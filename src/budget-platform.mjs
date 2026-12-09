@@ -43,6 +43,7 @@ class BudgetIncomePanel extends (globalThis.HTMLElement ?? class {}) {
       style.href=new URL('./budget-platform-panel.css',import.meta.url);
       scope.innerHTML=template;
       scope.prepend(style);
+      if (this.unifiedMap) { const layout=document.createElement('style'); layout.textContent='.version-switch,#atlas-home,#atlas-test,#budget-map-grid .map-panel{display:none!important} #budget-map-grid{grid-template-columns:1fr!important}';scope.prepend(layout);const level=scope.querySelector('#map-level');scope.querySelector('.ranking')?.prepend(level); }
       return initializeBudgetPanel(this,scope,data,this.params,session.signal);
     }).catch(error=>{
       if (!session.signal.aborted) {
@@ -57,7 +58,7 @@ class BudgetIncomePanel extends (globalThis.HTMLElement ?? class {}) {
 }
 
 if (globalThis.customElements && !customElements.get('budget-income-panel')) customElements.define('budget-income-panel',BudgetIncomePanel);
-export function mountBudgetIncome(host, params, side, staffImport = false) {
+export function mountBudgetIncome(host, params, side, staffImport = false, unifiedMap = false) {
   const panel=document.createElement('budget-income-panel');
   const settings = new URLSearchParams();
   for (const key of ['period','columns','filter','view','budget-level','budget-category','budget-map','budget-base','budget-question']) {
@@ -66,6 +67,7 @@ export function mountBudgetIncome(host, params, side, staffImport = false) {
   }
   panel.params=settings;
   panel.side=side;
+  panel.unifiedMap=unifiedMap;
   panel.staffImport=staffImport && budgetImportAvailable();
   host.replaceChildren(panel);
 }

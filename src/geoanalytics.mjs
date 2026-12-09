@@ -1,3 +1,4 @@
+import {createUnifiedMap,countryLayer} from './unified-map.mjs';
 import {datasetCsv,datasetPeriodColumn,datasets,geoCode,numericColumns,rowsFor,saveFile,summary} from './annotations.mjs';
 import {canonicalDataset,exportDataset,externalSources} from './data-model.mjs';
 import {geographicMap} from './geo-experience.mjs';
@@ -86,7 +87,8 @@ export function geoVoiceLayers(C, legacyNames = []) {
 
 export function geoDatasetSearchEntries(C) {
   return workspaceDatasets(C).filter(item=>catalogIds.has(item.id)).map(item=>{
-    const columns=item.local ? ['Доходы','НДФЛ','Налог на прибыль','Безвозмездные поступления','0503317'] : item.id===budget.id ? budgetMetrics.map(([,label])=>label) : item.series?.map(series=>series.label) || item.columns.map(column=>column.label);
+    const columns=item.local ? ['Доходы','НДФЛ','Налог на прибыль','Безвозмездные поступления','0503317','Доходы регионов',
+      'Консолидированные бюджеты','Федеральные округа','ЦФО','СЗФО','ЮФО','СКФО','ПФО','УрФО','СФО','ДФО'] : item.id===budget.id ? budgetMetrics.map(([,label])=>label) : item.series?.map(series=>series.label) || item.columns.map(column=>column.label);
     const names=item.id==='territories' ? C.atlas.territories.flatMap(territory=>[territory.name,territory.short]) : [];
     return {
       id:item.id,type:'dataset',title:item.title,
@@ -268,6 +270,7 @@ function renderPanel(host,d,slice,side,params,tobacco) {
   }
   const assistant = new URLSearchParams({material:d.materialId||'',dataset:d.id,columns:slice.columns.map(c=>c.name).join(','),
     filter:slice.filter,period:slice.period,return:location.hash.slice(1)});
+  if (slice.visible) assistant.set('regions',slice.visible.map(territory=>territory.id).join(','));
   host.innerHTML = `<header><p class="eyebrow">${e(d.materialTitle)}</p><h2>${e(tobacco?tobaccoTitle:d.title)}</h2><p class="caption">${e(d.coverage)}</p></header>
     <div class="geo-fields">${tobacco?indicator+periodField:periodField+indicator}<form data-geo-filter><label>Фильтр строк
       <input id="${id('filter')}" type="search" value="${e(slice.filter)}" placeholder="Территория или категория"></label><button type="submit" class="button secondary">Применить</button></form></div>
@@ -299,18 +302,42 @@ function renderPanel(host,d,slice,side,params,tobacco) {
     </footer>`;
 }
 
+let persistentMap;
+
 export function geoanalyticsPage(C,G,params,main,focusId,signal) {
   const allItems = workspaceDatasets(C,demoSubscriptionActive()).map(item=>({...item,access:item.access||'open'}));
   const items = allItems.filter(item=>catalogIds.has(item.id));
   const investment = items.find(item=>item.id===investmentId);
-  const scope = {sector:params.get('sector'),topic:params.get('topic')};
+  const scope = {sector:params.get('sector')};
   const access = params.get('access') || '';
   const available = items.filter(d=>(!access||d.access===access)&&matchesTaxonomy(C,d,scope));
+  persistentMap ||= createUnifiedMap(G,items);
+  const map=persistentMap;
+  const activeDataset=params.get('dataset')||'';
+  if(map.datasetId!==activeDataset){map.clearSelection();map.datasetId=activeDataset;}
+  map.onSelect(detail=>{
+    const panel=main.querySelector('.geoanalytics [data-geo-side="0"] budget-income-panel');
+    if(panel) {panel.dispatchEvent(new CustomEvent('atre-map-select',{detail}));return;}
+    if(!params.has('dataset')||!detail.name)return;
+    const next=new URLSearchParams(location.hash.split('?')[1]);next.set('filter',detail.name);location.hash=geoRoute+'?'+next;
+  });
+  if (!params.has('dataset')) {
+    if (map.root.parentElement!==main) main.replaceChildren(map.root);
+    else main.querySelector(':scope > .geoanalytics')?.remove();
+    const catalog=document.createElement('aside');catalog.className='geo-catalog';catalog.setAttribute('aria-label','Каталог наборов данных');
+    catalog.innerHTML=`<h2>Наборы данных</h2><div class="geo-filters"><label>Доступ<select data-initial-access><option value="">Все наборы</option><option value="open">Открытые</option><option value="paid">Платные</option></select></label>${taxonomyFields(C,new URLSearchParams(),items)}</div><div class="geo-catalog-list"></div>`;
+    catalog.querySelector('[data-taxonomy="topic"]')?.closest('label')?.remove();
+    const paint=()=>{const access=catalog.querySelector('[data-initial-access]').value,sector=catalog.querySelector('[data-taxonomy="sector"]').value;const filtered=items.filter(item=>(!access||item.access===access)&&matchesTaxonomy(C,item,{sector}));catalog.querySelector('.geo-catalog-list').innerHTML=filtered.map(item=>datasetCard(item,false)).join('')||'<p class="caption">По выбранным фильтрам наборов нет.</p>';};
+    catalog.addEventListener('change',paint);catalog.addEventListener('click',event=>{const target=event.target.closest('[data-geo-dataset]');if(!target)return;map.root.querySelector('.geo-overview-drawer').open=false;location.hash=geoRoute+'?dataset='+encodeURIComponent(target.dataset.geoDataset);});paint();map.setCatalog(catalog);
+    map.setLayer();
+    return;
+  }
+  map.setLayer({kind:'none',label:'Загружаем выбранный набор…'});
   const requested = canonicalDataset(params.get('dataset'));
   const retained = id => !catalogIds.has(id) && allItems.find(d=>d.id===id&&(!access||d.access===access)&&matchesTaxonomy(C,d,scope));
   const first = available.find(d=>d.id===requested) || retained(requested) || available[0];
   const firstInCatalog = tobaccoDatasetIds.includes(first?.id) ? tobaccoMarket : first?.id;
-  if (first && first.id!==params.get('dataset') && (first.local || requested || scope.sector || scope.topic || access)) {
+  if (first && first.id!==params.get('dataset') && (first.local || requested || scope.sector || access)) {
     params = new URLSearchParams(params);
     params.set('dataset',first.id);
     if (first.id!==requested) {
@@ -323,7 +350,7 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
   const retainedPeer = beside!==first?.id && retained(beside);
   if (retainedPeer && isOpen(retainedPeer)) peers.push(retainedPeer);
   const second = isOpen(first||{}) ? peers.find(d=>d.id===beside) : null;
-  const catalogWasOpen = main.querySelector('.geo-desktop-catalog[open]');
+  const catalogWasOpen = map.root.querySelector('.geo-overview-drawer[open]');
   const comparisonWasOpen = main.querySelector('.geo-desktop-comparison[open]');
   const navigate = next => { location.hash = geoRoute+(next.size?'?'+next:''); };
   const liveParams = () => new URLSearchParams(location.hash.split('?')[1]);
@@ -333,8 +360,8 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
     set(next,key,value);
     navigate(next);
   };
-  main.innerHTML = `<div class="container geoanalytics">
-    <header class="page-heading"><div><h1>Аналитическая платформа</h1><p class="lead">Сравнивайте данные из исследований АТРЭ и других источников на картах, графиках и в таблицах.</p></div></header>
+  const holder=document.createElement('div');
+  holder.innerHTML = `<div class="container geoanalytics">
     <div class="geo-layout">
       <aside class="geo-catalog" aria-label="Каталог наборов данных"><h2>Наборы данных</h2>
         <div class="geo-filters"><label>Доступ<select id="geo-access" data-geo-scope="access">
@@ -354,15 +381,19 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
       </div>
     </div>
   </div>`;
-  const content = main.querySelector('.geoanalytics');
-  content.querySelector('[data-taxonomy="sector"]').id = 'geo-sector';
-  content.querySelector('[data-taxonomy="topic"]').id = 'geo-topic';
+  const previous=main.querySelector(':scope > .geoanalytics');
+  if (map.root.parentElement!==main) main.replaceChildren(map.root);
+  const content=holder.firstElementChild;
+  if (previous?.isConnected) previous.replaceWith(content); else main.append(content);
+  content.addEventListener('atre-map-data',event=>{ if (!event.target.side) map.setLayer(event.detail); });
+  map.root.addEventListener('atre-map-level',event=>{content.querySelector('[data-geo-side="0"] budget-income-panel')?.dispatchEvent(new CustomEvent('atre-map-level',{detail:event.detail}));},{signal});
+  map.setCatalog(content.querySelector('.geo-catalog'));
+  map.root.querySelector('[data-taxonomy="topic"]')?.closest('label')?.remove();
+  if(catalogWasOpen)map.root.querySelector('.geo-overview-drawer').open=true;
+  map.root.querySelector('[data-taxonomy="sector"]').id = 'geo-sector';
   desktopLayout(content, signal, ({move,insert}) => {
     const layout = content.querySelector('.geo-layout');
     const actions = insert(content,'<div class="geo-desktop-actions"></div>',layout);
-    const catalog = insert(actions,'<details class="geo-desktop-catalog"><summary>Наборы данных и фильтры</summary></details>');
-    move(content.querySelector('.geo-catalog'),catalog);
-    catalog.open = !first || Boolean(catalogWasOpen) || ['geo-access','geo-sector','geo-topic'].includes(focusId);
     const peer = layout.querySelector('.geo-compare');
     if (peer) {
       const comparison = insert(actions,'<details class="geo-desktop-comparison"><summary>Сравнение наборов</summary></details>');
@@ -373,10 +404,10 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
   });
   const restoreFocus = () => {
     if (focusId && (document.activeElement===document.body||document.activeElement===main)) {
-      content.querySelector('#'+CSS.escape(focusId))?.focus({preventScroll:true});
+      main.querySelector('#'+CSS.escape(focusId))?.focus({preventScroll:true});
     }
   };
-  content.addEventListener('change',event=>{
+  main.addEventListener('change',event=>{
     const control = event.target;
     const scopeKey = control.dataset.geoScope || control.dataset.taxonomy;
     if (scopeKey) {
@@ -397,11 +428,11 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
       for (const field of ['period','filter']) next.delete(paramKey(side,field));
       navigate(next);
     } else if (control.dataset.geoKey) update(control.dataset.geoKey,control.value);
-  });
-  content.addEventListener('click',event=>{
+  },{signal});
+  main.addEventListener('click',event=>{
     const control = event.target.closest('[data-geo-dataset]');
     if (!control || control.dataset.geoDataset===firstInCatalog) return;
-    control.closest('.geo-desktop-catalog')?.removeAttribute('open');
+    map.root.querySelector('.geo-overview-drawer').open=false;
     const next = liveParams();
     next.set('dataset',control.dataset.geoDataset);
     for (const field of [...fields,'regions','compare','focus','budgetRegion','budget-level','budget-map','budget-base','budget-category','budget-question']) next.delete(field);
@@ -410,12 +441,13 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
       for (const field of fields) next.delete(paramKey(1,field));
     }
     navigate(next);
-  });
+  },{signal});
 
   async function mount(item,side) {
     if (!item) return;
     const host = content.querySelector(`[data-geo-side="${side}"]`);
     if (!isOpen(item)) {
+      if (!side) map.setLayer({kind:'none',label:'Набор недоступен: значения на карте не отображаются.'});
       host.innerHTML = `<header><p class="eyebrow">Платный набор · пример</p><h2>${e(item.title)}</h2></header>
         <div class="note"><strong>Доступ по подписке</strong><p>${lockedHint}</p>
         <a class="text-link" href="#/client">Клиентская зона АТРЭ</a></div>`;
@@ -423,7 +455,7 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
     }
 
     if (item.local) {
-      mountBudgetIncome(host,params,side);
+      mountBudgetIncome(host,params,side,false,true);
       restoreFocus();
       return;
     }
@@ -455,6 +487,21 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
       if (!host.isConnected) return;
     }
     const slice = workspaceSlice(data,sliceParams,side,C.atlas.territories);
+    if (!side) {
+      const column=slice.columns[0];
+      const label=column ? data.title+' · '+column.label+(slice.period?' · '+slice.period:'') : data.title+' · нет числового показателя';
+      if (!column) map.setLayer({kind:'none',label});
+      else if (isBudget(data)) {
+        const ids=new Set(slice.rows.map(row=>row.id));
+        map.setLayer({kind:'regions',rows:data.input.filter(row=>ids.has(row.id)).map(row=>({name:row.name,value:budgetValue(row,column.name)})),unit:column.unit,label});
+      } else if (data.id==='territories') {
+        const vals=new Map(slice.rows.map(row=>[row.name,row[column.name]]));
+        map.setLayer({kind:'points',rows:C.atlas.territories.map(t=>({name:t.name,coordinates:t.coordinates,value:vals.get(t.name)??vals.get(t.short)})),unit:column.unit,label:label+' · условные точки территорий, не границы округов'});
+      } else {
+        const rows=countryLayer(slice.rows,column,geoCode(data));
+        map.setLayer({kind:'countries',rows,unit:column.unit,label:rows.length?label:label+' · нет сопоставимых территориальных данных для выбранного среза'});
+      }
+    }
     renderPanel(host,data,slice,side,params,tobacco);
     restoreFocus();
     const visual = host.querySelector('[data-geo-visual]');
@@ -487,23 +534,9 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
     });
     if (!slice.rows.length) visual.innerHTML = '<p class="empty">По фильтру строк ничего не найдено.</p>';
     else if (slice.view!=='map') visual.innerHTML = slice.view==='table'?table(data,slice):chart(data,slice);
-    else {
-      visual.innerHTML = '<p class="caption" role="status">Загружаем карту…</p>';
-      try {
-        const markup = await mapView(G,C.atlas.territories,data,slice);
-        if (!host.isConnected) return;
-        visual.innerHTML = markup;
-      } catch {
-        visual.innerHTML = '<p class="empty">Не удалось построить карту. Значения доступны в таблице.</p>';
-      }
-      for (const mark of visual.querySelectorAll('[data-geo-code], [data-budget-region], [data-map-value]')) {
-        const show = ()=>{host.querySelector('[data-map-status]').textContent=mark.getAttribute('aria-label');};
-        mark.addEventListener('click',show);
-        mark.addEventListener('keydown',event=>{if (event.key==='Enter'||event.key===' ') {event.preventDefault();show();}});
-      }
-    }
+    else visual.innerHTML = side ? '<p class="caption">На общей карте показан основной набор. Данные этого набора доступны в таблице и на графике.</p>' : '<p class="caption">Показатель отображается на общей карте выше.</p>';
   }
-  const list = content.querySelector('.geo-catalog-list');
+  const list = map.root.querySelector('.geo-catalog-list');
   const selectedCard = list.querySelector('[aria-pressed="true"]');
   if (selectedCard && selectedCard.offsetTop+selectedCard.offsetHeight>list.clientHeight) {
     list.scrollTop=selectedCard.offsetTop+selectedCard.offsetHeight-list.clientHeight;
