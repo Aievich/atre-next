@@ -186,3 +186,10 @@ a.staff-import { margin-top: 16px; background: #f3d9c4; border: 1px solid #c8875
 @media(prefers-reduced-motion:reduce){.unified-map .geo-overview-map path{transition:none}}
 
 .geo-overview-drawer .geo-catalog{color:#143e50;background:#fff;position:static;padding:18px;border:0}.geo-overview-drawer .geo-catalog h2,.geo-overview-drawer .geo-catalog label,.geo-overview-drawer .geo-catalog button,.geo-overview-drawer .geo-catalog strong{color:#143e50}.geo-overview-drawer .geo-catalog-list button{background:#fff}.geo-overview-drawer .geo-catalog-list button:hover,.geo-overview-drawer .geo-catalog-list button[aria-pressed=true]{background:#e5efee}
+.unified-map .geo-overview-drawer>div{background:rgba(9,43,60,.96);border:1px solid #6d9aa5;color:#f5faf9}
+.unified-map .geo-overview-drawer .geo-catalog{background:transparent;color:#f5faf9}
+.unified-map .geo-overview-drawer .geo-catalog :is(h2,label,button,strong){color:#f5faf9}
+.unified-map .geo-overview-drawer .geo-catalog-list button{background:transparent;border-color:#416c7a}
+.unified-map .geo-overview-drawer .geo-catalog-list button:is(:hover,:focus-visible),.unified-map .geo-overview-drawer .geo-catalog-list button[aria-pressed=true]{background:#285b6d}
+.unified-map .geo-overview-drawer .geo-catalog-list small{color:#c3dce0}
+@media(prefers-reduced-motion:no-preference){.unified-map .geo-overview-drawer[open]>div{animation:map-drawer-enter .25s ease-out}@keyframes map-drawer-enter{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}}
