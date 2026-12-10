@@ -55,9 +55,8 @@ export function consultingRequestPage(main,params,question='') {
           <label><span data-request-question>Вопрос</span><textarea name="question" rows="5" required maxlength="1800">${e(question)}</textarea></label>
           <label data-request-deadline>Желаемый срок (необязательно)<input name="deadline" maxlength="100"></label>
           <div class="actions"><button type="submit" class="button dark">Сохранить запрос на сервере</button>
-            <button type="button" data-consulting-draft class="button secondary">Сохранить черновик</button>
             <button type="button" data-consulting-mail class="button secondary">Открыть шаблон письма</button></div>
-          <p class="caption">Черновик доступен до закрытия вкладки. Сохранение на локальном сервере добавляет запрос в журнал. Чтобы отправить письмо команде АТРЭ, откройте шаблон и отправьте его из почтовой программы.</p>
+          <p class="caption">Сохранение на локальном сервере добавляет запрос в журнал. Чтобы отправить письмо команде АТРЭ, откройте шаблон и отправьте его из почтовой программы.</p>
           <p role="status" data-consulting-status></p>
         </form>
       </section>
@@ -66,13 +65,6 @@ export function consultingRequestPage(main,params,question='') {
   const form = main.querySelector('#consulting-request');
   const status = form.querySelector('[data-consulting-status]');
   const {kind,subject,deadline} = form.elements;
-  const draftKey = 'atre-consulting-draft';
-  try {
-    const draft = JSON.parse(sessionStorage.getItem(draftKey));
-    if (draft && !question && !params.has('kind')) {
-      for (const field of form.querySelectorAll('[name]')) field.value = draft[field.name] ?? '';
-    }
-  } catch {}
   function updateFields() {
     const labels = {
       question:['Тема вопроса','Ваш вопрос'],
@@ -87,12 +79,6 @@ export function consultingRequestPage(main,params,question='') {
   }
   kind.addEventListener('change',updateFields);
   updateFields();
-  form.querySelector('[data-consulting-draft]').onclick = () => {
-    try {
-      sessionStorage.setItem(draftKey,JSON.stringify(Object.fromEntries(new FormData(form))));
-      status.textContent = 'Черновик сохранён в этой вкладке.';
-    } catch { status.textContent = 'Хранилище черновиков недоступно.'; }
-  };
   form.querySelector('[data-consulting-mail]').onclick = () => {
     const {kind,name,organization,email,subject,question,deadline} = Object.fromEntries(new FormData(form));
     const body = [requestKinds.get(kind),name,organization,email,question,deadline&&'Желаемый срок: '+deadline].filter(Boolean);
@@ -116,7 +102,6 @@ export function consultingRequestPage(main,params,question='') {
       if (!id) throw Error('Missing request number');
       form.reset();
       updateFields();
-      try { sessionStorage.removeItem(draftKey); } catch {}
       status.textContent = 'Запрос сохранён на локальном сервере. Номер: '+id;
     } catch {
       status.textContent = 'Форма сейчас не может сохранить запрос. Введённые данные остались на странице. Можно открыть шаблон письма.';

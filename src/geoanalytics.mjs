@@ -326,7 +326,6 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
     else main.querySelector(':scope > .geoanalytics')?.remove();
     const catalog=document.createElement('aside');catalog.className='geo-catalog';catalog.setAttribute('aria-label','Каталог наборов данных');
     catalog.innerHTML=`<h2>Наборы данных</h2><div class="geo-filters"><label>Доступ<select data-initial-access><option value="">Все наборы</option><option value="open">Открытые</option><option value="paid">Платные</option></select></label>${taxonomyFields(C,new URLSearchParams(),items)}</div><div class="geo-catalog-list"></div>`;
-    catalog.querySelector('[data-taxonomy="topic"]')?.closest('label')?.remove();
     const paint=()=>{const access=catalog.querySelector('[data-initial-access]').value,sector=catalog.querySelector('[data-taxonomy="sector"]').value;const filtered=items.filter(item=>(!access||item.access===access)&&matchesTaxonomy(C,item,{sector}));catalog.querySelector('.geo-catalog-list').innerHTML=filtered.map(item=>datasetCard(item,false)).join('')||'<p class="caption">По выбранным фильтрам наборов нет.</p>';};
     catalog.addEventListener('change',paint);catalog.addEventListener('click',event=>{const target=event.target.closest('[data-geo-dataset]');if(!target)return;map.root.querySelector('.geo-overview-drawer').open=false;location.hash=geoRoute+'?dataset='+encodeURIComponent(target.dataset.geoDataset);});paint();map.setCatalog(catalog);
     map.setLayer();
@@ -388,7 +387,6 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
   content.addEventListener('atre-map-data',event=>{ if (!event.target.side) map.setLayer(event.detail); });
   map.root.addEventListener('atre-map-level',event=>{content.querySelector('[data-geo-side="0"] budget-income-panel')?.dispatchEvent(new CustomEvent('atre-map-level',{detail:event.detail}));},{signal});
   map.setCatalog(content.querySelector('.geo-catalog'));
-  map.root.querySelector('[data-taxonomy="topic"]')?.closest('label')?.remove();
   if(catalogWasOpen)map.root.querySelector('.geo-overview-drawer').open=true;
   map.root.querySelector('[data-taxonomy="sector"]').id = 'geo-sector';
   desktopLayout(content, signal, ({move,insert}) => {

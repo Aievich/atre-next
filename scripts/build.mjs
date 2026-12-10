@@ -1,7 +1,9 @@
-import {mkdir,cp,copyFile,readFile,writeFile,readdir,stat} from 'node:fs/promises';
+import {mkdir,cp,copyFile,readFile,writeFile,readdir,stat,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {buildBudgetShowcase} from './build-budget-showcase.mjs';
 await mkdir('dist',{recursive:true});
+// Remove the retired experiment from builds created over an older dist directory.
+await rm('dist/assistant-ai.mjs',{force:true});
 await cp('public','dist',{recursive:true});
 // The largest original PDF is split in source control; the public file is byte-identical.
 const largePdf=Buffer.concat(await Promise.all([1,2,3].map(i=>readFile('data/assets/volna-preemstvennosti.pdf.part'+i))));
@@ -12,11 +14,14 @@ for(const [from,to] of [['src/report-visuals.mjs','dist/report-visuals.mjs'],['s
 for (const module of ['digital-report','digital-report-controls','polymer-paragraphs','polymer-summary','polymer-interactive']) await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
 await copyFile('src/polymer-interactive.css','dist/polymer-interactive.css');
 await mkdir('dist/data',{recursive:true});
+// Only the checked country and region links are shipped; municipal records stay internal.
+await copyFile('docs/checks/atre-geography-mapping.json','dist/data/atre-geography-mapping.json');
 await copyFile('src/publications.mjs','dist/publications.mjs');
+await copyFile('src/client-editorial.mjs','dist/client-editorial.mjs');
 await copyFile('src/publications.css','dist/publications.css');
 await copyFile('data/news.json','dist/data/news.json');
 for(const module of ['unified-map','consulting-content','consulting-pilot','agency-pages','team-profiles','agency-expertise','regional-budgets','taxonomy','geoanalytics','demo-subscription','desktop-layout'])await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
-for (const asset of ['budget-platform.mjs','budget-platform-runtime.mjs','budget-platform-panel.css','budget-platform-panel.html'])
+for (const asset of ['budget-platform.mjs','budget-platform-runtime.mjs','budget-documents.mjs','budget-platform-panel.css','budget-platform-panel.html'])
   await copyFile('src/'+asset,'dist/'+asset);
 await copyFile('src/geoanalytics.css','dist/geoanalytics.css');
 await copyFile('src/agency.css','dist/agency.css');
@@ -25,6 +30,20 @@ await copyFile('src/agency.css','dist/agency.css');
 const omitClientProjects=process.env.ATRE_OMIT_CLIENT_PROJECTS==='1';
 async function copyPublicData(name) {
   const data=JSON.parse(await readFile('data/'+name,'utf8'));
+  if (name==='agency-expertise.json') {
+    const ref=JSON.parse(await readFile('data/atre-practices.json','utf8'));
+    const specialties=ref.practices.filter(row=>row['Тип позиции']==='Специализация');
+    for (const practice of data.practices) for (const direction of practice.directions) {
+      const matches=specialties.filter(row=>row['Код родителя']===practice.id&&row['Название']===direction.title);
+      if (matches.length===1) direction.id=matches[0]['Код'];
+    }
+    const links=JSON.parse(await readFile('docs/checks/atre-specialization-links.json','utf8'));
+    const candidates=new Map(links.filter(row=>row.type==='Проект'&&row.code).map(row=>[row.id,row]));
+    for (const project of data.projects) {
+      const link=candidates.get(project.id);
+      if (link) project.specializationCandidates=[{id:link.code,status:link.status}];
+    }
+  }
   if (omitClientProjects) {
     data.projects=[];
     if (name==='agency-expertise.json') { data.legacy={}; data.partners=[]; }

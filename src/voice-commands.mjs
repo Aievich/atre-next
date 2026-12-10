@@ -17,8 +17,7 @@ const destinations = [
   [/^(?:клиенты и партн[её]ры|партн[её]ры атрэ)$/, '/about/partners', 'Клиенты и партнёры'],
   [/^(?:консалтинг|направления)$/, '/topics', 'Консалтинг'],
   [/^практики(?: атрэ)?$/, '/topics', 'Практики АТРЭ'],
-  [/^(?:секторы|отрасли)(?: атрэ)?$/, '/topics?view=sectors', 'Секторы'],
-  [/^темы исследований$/, '/topics?view=themes', 'Темы исследований'],
+  [/^(?:секторы|отрасли)(?: атрэ)?$/, '/topics?view=sectors', 'Отрасли'],
   [/^(?:помощник[ау]?|спросить атрэ)$/, '/assistant', 'Помощник'],
   [/^(?:поиск)$/, '/search', 'Поиск'],
   [/^(?:клиентам|клиентск(?:ая|ую) зон[ау]|кабинет клиента)$/, '/client', 'Клиентам'],
@@ -79,16 +78,11 @@ function parseVoiceFilter(nav, {topics = [], layers = [], sectors = [], practice
     return {...catalog({}),reset:true,currentSection:nav.endsWith('фильтры')};
   }
   const phrase = nav.replace(/^(?:установи(?:те)?|выбери(?:те)?|примени(?:те)?|фильтр по)\s+/u,'');
-  const setting = phrase.match(/^(формат|отрасль|сектор|направление|тема|практика|доступ|ключевое слово|набор данных|набор|период|база сравнения|слой данных|слой|показатель|представление|вид|фильтр строк)\s*[:—-]?\s+(.+)$/u);
+  const setting = phrase.match(/^(формат|отрасль|сектор|практика|доступ|ключевое слово|набор данных|набор|период|база сравнения|слой данных|слой|показатель|представление|вид|фильтр строк)\s*[:—-]?\s+(.+)$/u);
   if (setting) {
     const [,field,value] = setting;
     const key = norm(value);
     if (field==='формат' && catalogFormats.has(key)) return catalog({format:catalogFormats.get(key)});
-    if (field==='направление'||field==='тема') {
-      if (['все направления','все темы'].includes(key)) return {...catalog({topic:''}),currentSection:true};
-      const topic = topics.find(item => [item.short,item.title,item.name].some(name => norm(name)===key));
-      if (topic) return {...catalog({topic:topic.id}),currentSection:true};
-    }
     if (field==='отрасль'||field==='сектор') {
       if (['все отрасли','все секторы'].includes(key)) return {...catalog({sector:''}),currentSection:true};
       const sector = sectors.find(([id,title])=>norm(title)===key||(id==='government'&&key==='государство'));

@@ -989,7 +989,8 @@ function renderCorridorComparison() {
   const caption = visual.querySelector('figcaption');
   caption.id = 'corridor-comparison-caption';
   visual.replaceChildren(caption);
-  caption.insertAdjacentHTML('afterend', `<table class="scenario-table corridor-comparison" aria-labelledby="corridor-comparison-caption">
+  caption.insertAdjacentHTML('afterend', `<div class="scenario-scroll" tabindex="0" role="region" aria-labelledby="corridor-comparison-caption">
+  <table class="scenario-table corridor-comparison" aria-labelledby="corridor-comparison-caption">
     <thead><tr><th scope="col">Преимущества</th><th scope="col">Проблемы</th></tr></thead>
     <tbody>
       <tr>
@@ -1011,7 +1012,7 @@ function renderCorridorComparison() {
           <ul><li>Переход с 1 520 мм (РФ/СНГ) на 1 435 мм (Иран, Индия) требует перестановки на иранской границе, увеличивая срок и стоимость транспортировки. Идут переговоры о строительстве железной дороги российского стандарта<sup>7</sup></li></ul></td>
       </tr>
     </tbody>
-  </table>
+  </table></div>
   <p class="caption table-sources">Источник – составлено на основе ЕЦПБ МГУ; Каспийский Вестник (<a href="https://casp-geo.ru/podvedeny-itogi-konferentsii-po-mtk-sever-yug-v-moskve/">2026</a>); РЖД-Партнер; Коммерсантъ (<a href="https://www.kommersant.ru/doc/8604896">2026</a>), данные посольства Ирана; РИА Новости (<a href="https://ria.ru/20240517/iran-1946650054.html">2024</a>), данные посольства Ирана; Поворот России в Азию (<a href="https://russiaspivottoasia.com/russian/koleya-rossijskogo-standarta-soedinit-mtk-sever-yug-s-persidskim-zalivom/">2024</a>); The Moscow Times (<a href="https://www.themoscowtimes.com/2026/02/09/russias-northern-sea-route-cargo-volumes-fall-for-second-straight-year-a91895">2026</a>)</p>`);
 }
 
@@ -1055,13 +1056,14 @@ function renderRailConstraints() {
     <span>Таблица 11 – Ограничения в железнодорожных перевозках крупнотоннажных полимеров</span>
     <span><a href="/materials/polimery-2026/polimery-2026.pdf#page=39">PDF, с. 39</a> · <a href="/materials/polimery-2026/polimery-2026.pdf#page=40">с. 40</a></span>
   </figcaption>
+  <div class="scenario-scroll" tabindex="0" role="region" aria-labelledby="rail-constraints-caption">
   <table class="scenario-table demand-periods rail-constraints" aria-labelledby="rail-constraints-caption">
     <thead><tr><th scope="col">№</th><th scope="col">Ограничение</th><th scope="col">Описание</th></tr></thead>
     ${groups.map((rows, group) => `<tbody>${rows.map(([name, description], index) => `<tr>
       ${index===0?`<th scope="rowgroup" rowspan="${rows.length}">${group+1}</th>`:''}
       <th scope="row">${name}</th><td class="table-sources">${description}</td>
     </tr>`).join('')}</tbody>`).join('')}
-  </table>
+  </table></div>
   <p class="caption table-sources">Источник – составлено на основе данных <span id="rail-source-1">1. РЖД</span>; <span id="rail-source-2">2. КонсультантПлюс</span>;
     <span id="rail-source-3">3. РЖД-Партнер (<a href="https://www.rzd-partner.ru/logistics/comments/mtk-sever-yug-infrastruktura-est-biznes-poka-ne-edet/">2026</a>)</span>;
     <span id="rail-source-4">4. Российская газета (<a href="https://rg.ru/2025/02/03/zamglavy-rzhd-nazval-porozhnie-vagony-prichinoj-padeniia-pogruzki.html">2025</a>), данные РЖД</span>;

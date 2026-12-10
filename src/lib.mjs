@@ -53,7 +53,9 @@ export function assistantRoute(question,{dataset,material,budgetAvailable}={}) {
  if(energy && energyCalculation && (!budget || document)) return 'energy';
  if((document && (energy || research)) || (!budget && (energy || research))) return 'corpus';
  if(material && !dataset) return 'material';
- if(budgetAvailable && budget) return 'budget';
+ const regionalRevenue = /доход|поступлен|налог|безвозмездн/.test(query) &&
+   /регион|субъект|округ|област|(?:^| )(?:цфо|сзфо|юфо|скфо|пфо|урфо|сфо|дфо)(?: |$)/.test(query);
+ if(budgetAvailable && (budget || regionalRevenue)) return 'budget';
  const budgetFollowup=/^какие (годы|виды доходов)|поступлен|доход|налог|пропуск|^покажи динамику(?: за| по годам| с|$)|^где (больше|меньше) всего(?: поступлений|$)|^какое место занимает/.test(query);
  if(dataset==='regional-budgets' && budgetAvailable && budgetFollowup) return 'budget';
  if(dataset && dataset!=='regional-budgets' && sliceQuestion) return 'dataset';

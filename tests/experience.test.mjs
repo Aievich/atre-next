@@ -145,7 +145,8 @@ test('the local press inbox validates requests and persists a receipt with the r
 
 test('appendix projects are available by practice and sector with one canonical link',()=>{
  const projects=agencyProjects(C,agency);
- assert.equal(agency.practices.length,9);
+ assert.equal(agency.practices.length,10);
+ assert.ok(agency.practices.some(practice=>practice.id==='applied-ai'));
  assert.equal(agency.projects.length,88);
  assert.equal(projects.length,116);
  assert.equal(new Set(projects.map(p=>projectHref(p.id))).size,projects.length);

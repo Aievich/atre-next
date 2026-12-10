@@ -145,6 +145,8 @@ th{background:var(--pale)}
 .assistant{padding:24px 26px 26px}
 .assistant-head p{font-size:14px}
 #ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:15px 0}
+#ask:has([data-budget-ai]){grid-template-columns:minmax(0,1fr) auto auto auto}
+@media(max-width:600px){#ask:has([data-budget-ai]){grid-template-columns:minmax(0,1fr) auto auto}#ask:has([data-budget-ai]) input{grid-column:1/-1}}
 #ask input{color:var(--ink)}
 .question-voice{display:grid;place-items:center;border:1px solid #ffffff80;border-radius:50%;width:42px;height:42px;background:transparent;color:#fff;cursor:pointer}
 .question-voice svg{width:20px;height:20px}

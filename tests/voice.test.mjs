@@ -39,11 +39,10 @@ test('voice filters combine with active catalog filters and validate dates',()=>
   const topics=[{id:'industry-analysis',short:'Анализ отраслей'}];
   const resolve=(phrase,hash)=>commandHash(parse(phrase,'auto',{filters:{topics}}),hash);
   const format=resolve('Выбери формат PDF','#/studies?query=ЦОД');
-  const topic=resolve('Направление анализ отраслей',format);
-  const range=resolve('Дата публикации с 1 октября 2026 по 31.10.2026',topic);
+  const range=resolve('Дата публикации с 1 октября 2026 по 31.10.2026',format);
   const params=new URLSearchParams(range.split('?')[1]);
   assert.deepEqual(Object.fromEntries(params),{
-    query:'ЦОД',format:'pdf',topic:'industry-analysis',from:'2026-10-01',to:'2026-10-31'
+    query:'ЦОД',format:'pdf',from:'2026-10-01',to:'2026-10-31'
   });
   assert.equal(resolve('Покажи публикации за 2025 год','#/news'),'#/studies?from=2025-01-01&to=2025-12-31');
   assert.equal(resolve('Дата публикации с 31.02.2026 по 01.03.2026',range),null);

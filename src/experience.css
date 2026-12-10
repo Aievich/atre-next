@@ -19,3 +19,8 @@
 
 /* Общая композиция главной в стилистике раздела консалтинга. */
 .consulting-home .consulting-resources,.consulting-home .consulting-news{padding-block:clamp(65px,8vw,125px)}.consulting-home .consulting-resources h2,.consulting-home .consulting-news h2{letter-spacing:-.035em}.consulting-home .consulting-contact{padding-block:clamp(50px,7vw,100px)}
+.consulting-home .consulting-hero .hero-copy{padding-block:clamp(70px,8vw,130px)}
+.consulting-home .consulting-hero h1{max-width:12ch;letter-spacing:-.045em;line-height:1.02}
+.consulting-home .consulting-hero .hero-copy>p:not(.eyebrow){max-width:58ch;line-height:1.6}
+.consulting-home .consulting-contact h2{letter-spacing:-.04em}
+@media(prefers-reduced-motion:reduce){.catalog-feature-link{transition:none}}

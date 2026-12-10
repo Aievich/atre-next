@@ -263,7 +263,7 @@ export function renderNews({items, archive}) {
     <p class="caption">${renderDate(item)||'Дата не указана'} · ${e(newsTypes[item.id]||'Мероприятие')}</p>
     <h2><a href="${e(newsHref(item))}">${e(item.title)}</a></h2>
     ${highlight?`<p>${e(item.summary)}</p>`:''}</article>`;
-  return `<div class="container"><header class="page-heading">
+  return `<div class="container news-editorial"><header class="page-heading">
     <div><h1>Новости АТРЭ</h1></div>
     <a class="button secondary" href="${e(archive)}" target="_blank" rel="noopener noreferrer">Архив на сайте АТРЭ</a>
   </header>

@@ -341,3 +341,11 @@
 .news-compact-feed h2 { font-size:19px; }
 
 .news-featured{background:linear-gradient(120deg,#0d374b,#216076);border:0;color:#fff;padding:clamp(35px,6vw,80px)}.news-featured a{color:inherit}.news-featured .caption{color:#c4dbe0}.news-featured h2{max-width:900px;letter-spacing:-.035em}.news-featured>p:last-child{max-width:650px;line-height:1.6}
+/* Editorial news hierarchy, scoped to the news index. */
+.news-editorial>.page-heading{padding-block:clamp(36px,6vw,80px);align-items:end}
+.news-editorial>.page-heading h1{font-size:clamp(2.7rem,5vw,5rem);letter-spacing:-.045em;line-height:1.04}
+.news-editorial .news-featured{padding:clamp(32px,5vw,72px);background:linear-gradient(125deg,#0b3042,#15516a);color:#fff}
+.news-editorial .news-featured h2{max-width:22ch;font-size:clamp(2rem,3.8vw,3.75rem);letter-spacing:-.04em;line-height:1.08}
+.news-editorial .news-featured p:not(.caption){max-width:58ch;line-height:1.6}
+.news-editorial .news-compact-feed{padding-block:clamp(32px,5vw,64px)}
+.news-editorial .news-list-entry:not(.news-featured){padding-block:22px;border-bottom:1px solid #c8d8d9}

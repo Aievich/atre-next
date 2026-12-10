@@ -1,6 +1,7 @@
 import {createSpeechSession} from './voice-commands.mjs';
 import {desktopLayout} from './desktop-layout.mjs';
 import {answerChart} from './lib.mjs';
+import {budgetDocumentMarkup,localBudgetDocumentSearch,splitBudgetQuestion} from './budget-documents.mjs';
 
 const total = 'Доходы всего';
 const key = value => String(value).toLowerCase().replaceAll('ё', 'е')
@@ -285,6 +286,8 @@ function sampleQuestions(data, view) {
 
 function normalizeBudgetQuestion(question) {
   return question
+    .replace(/(?<![\p{L}])двадцать\s+(перв|втор|трет|четверт|пят|шест|седьм|восьм|девят)(?:ом|ем|ым|им|ый|ий|ого|его)(?=\s+год)/giu,
+      (_, ordinal) => String(2021+['перв','втор','трет','четверт','пят','шест','седьм','восьм','девят'].indexOf(ordinal.toLowerCase())))
     .replace(/(?<![\p{L}\p{N}])н[ .-]+д[ .-]+ф[ .-]+л(?![\p{L}\p{N}])/giu, 'НДФЛ')
     .replace(/(?<![\p{L}\p{N}])(?:с|между|за)\s+(\d{2})(?:-го)?\s*(?:по|до|и|[–—-])\s*(\d{2})(?!\d)/giu,
       (_, first, last) => `с 20${first} по 20${last}`)
@@ -780,6 +783,139 @@ function answerBudgetChanges(query,data,view,years,selected,territories) {
   };
 }
 
+function districtTaxExtremes(data, year, taxes, scope, percent) {
+  const groups = new Map();
+  for (const [id,label] of data.regions) {
+    const meta = data.territoryMeta.get(id);
+    if (meta?.level!=='subject' || !meta.district || (scope.length && !scope.includes(meta.district))) continue;
+    if (!groups.has(meta.district)) groups.set(meta.district,[]);
+    groups.get(meta.district).push({id,label});
+  }
+  const labels = new Map([...data.territoryMeta.values()].filter(item=>item.level==='district').map(item=>[item.district,item.name]));
+  const rows = taxes.flatMap(tax=>[...groups].flatMap(([district,members])=>{
+    const values = members.map(({id,label})=>({label,value:measure(data,id,year,tax)})).filter(item=>Number.isFinite(item.value));
+    if (values.length<2) return [];
+    const mean = values.reduce((sum,{value})=>sum+value,0)/values.length;
+    if (percent && mean<=0) return [];
+    const ranked = values.map(item=>({...item,difference:item.value-mean})).toSorted((a,b)=>Math.abs(b.difference)-Math.abs(a.difference));
+    const meanAbsoluteDeviation = ranked.reduce((sum,item)=>sum+Math.abs(item.difference),0)/ranked.length;
+    const largest = Math.abs(ranked[0].difference);
+    return ranked.filter(item=>Math.abs(Math.abs(item.difference)-largest)<1e-10).map(item=>({...item,tax:data.categories.get(tax),
+      district:labels.get(district)||district,mean,meanAbsoluteDeviation,relative:mean>0?item.difference/mean*100:null,count:values.length,total:members.length}));
+  })).toSorted((a,b)=>Math.abs(percent?b.relative:b.difference)-Math.abs(percent?a.relative:a.difference));
+  const note = 'Сравниваются субъекты каждого округа за один год и по одному коду доходов на строку. Среднее поступлений включает сам регион. Среднее отклонение по округу — среднее модулей отклонений всех субъектов с данными. Отклонение региона сохраняет знак. Агрегаты исключены, пропуски не заменяются нулями. Крупнейшее отклонение определяется по модулю.';
+  if (!rows.length) return {text:'Недостаточно сопоставимых значений по выбранным налогам и округам.',note};
+  const title = `Наибольшие отклонения от средних поступлений по округам, ${year}`;
+  const displayed = rows.slice(0,40);
+  return {text:title,periodLabel:String(year),note:rows.length>40 ? note+' Показаны первые 40 строк.' : note,
+    conclusion:`Наибольшее отклонение — ${rows[0].label} (${rows[0].tax}): ${signedAnswer(percent?rows[0].relative:rows[0].difference,percent?'%':'млрд ₽')}.`,
+    table:answerTable(['Федеральный округ','Налог','Регион','Средние поступления по округу, млрд ₽','Поступления региона, млрд ₽','Отклонение региона, млрд ₽','Среднее абсолютное отклонение по округу, млрд ₽','Отклонение региона, %','Субъектов с данными'],
+      displayed.map(row=>[row.district,row.tax,row.label,answerNumber(row.mean),answerNumber(row.value),answerNumber(row.difference,true),answerNumber(row.meanAbsoluteDeviation),answerNumber(row.relative,true),`${row.count} из ${row.total}`]),title),
+    chart:{kind:'bars',title:percent?'Отклонения от средних по округам, %':'Отклонения от средних по округам, млрд ₽',
+      points:displayed.slice(0,8).map(row=>({label:taxes.length>1?`${row.label} · ${row.tax}`:row.label,
+        value:percent?row.relative:row.difference,text:signedAnswer(percent?row.relative:row.difference)}))}};
+}
+
+function crossDistrictComparison(query,data,year,tax) {
+  const parts=query.split(/\sот\s+средн\S*/u);
+  if (parts.length!==2 || !/отлича|отклонен|разниц/.test(query) || !/округ/.test(parts[1])) return null;
+  const districts=[...data.territoryMeta.values()].filter(item=>item.level==='district');
+  const findDistrict=part=>districts.find(item=>{
+    const words=item.district.split(' ').slice(0,-1).map(word=>word.slice(0,Math.min(5,word.length)));
+    return words.length && words.every(word=>part.split(' ').some(token=>token.startsWith(word)));
+  });
+  const target=findDistrict(parts[0]), reference=findDistrict(parts[1]);
+  if (!target || !reference || target.district===reference.district) return null;
+  function observations(district) {
+    return [...data.regions].flatMap(([id,label])=>{
+      const meta=data.territoryMeta.get(id), value=measure(data,id,year,tax);
+      return meta?.level==='subject' && meta.district===district.district && Number.isFinite(value) ? [{label,value}] : [];
+    });
+  }
+  const baseline=observations(reference), current=observations(target);
+  if (!baseline.length || !current.length) return {text:'Недостаточно данных по субъектам двух округов.',districtReference:true};
+  const mean=baseline.reduce((sum,row)=>sum+row.value,0)/baseline.length;
+  const rows=current.map(row=>({...row,delta:row.value-mean})).toSorted((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const title=`${data.categories.get(tax)}, ${year}: ${target.name}. Округ сравнения — ${reference.name}`;
+  return {text:title,districtReference:true,
+    conclusion:`Наибольшее отклонение — ${rows[0].label}: ${signedAnswer(rows[0].delta,'млрд ₽')}.`,
+    note:`Среднее рассчитано по ${baseline.length} субъектам округа сравнения, значения есть у ${current.length} субъектов выбранного округа. Агрегаты исключены, пропуски не заменены нулями.`,
+    table:answerTable(['Регион','Поступления, млрд ₽','Среднее округа сравнения, млрд ₽','Отклонение, млрд ₽'],
+      rows.map(row=>[row.label,answerNumber(row.value),answerNumber(mean),answerNumber(row.delta,true)]),title),
+    chart:{kind:'bars',title:'Отклонение от среднего округа сравнения, млрд ₽',points:rows.slice(0,10).map(row=>({label:row.label,value:row.delta,text:signedAnswer(row.delta)}))}};
+}
+
+const taxFamilies = [1,3,4,5,6,7].map(number=>'01000010'+number+'0'.repeat(14));
+
+function compareDistrictTaxes(query,data,year,selected) {
+  if (!/налог/.test(query) || !/разниц|отклонен|отлича/.test(query) || /средн/.test(query)) return null;
+  const territories=requestedRegions(query,data);
+  if (territories.length!==2 || territories.some(id=>data.territoryMeta.get(id)?.level!=='district')) return null;
+  const taxes=selected.length ? selected : taxFamilies.flatMap(id=>incomeChildren(data,id));
+  const [left,right]=territories;
+  const [leftName,rightName]=territories.map(id=>data.regions.get(id));
+  const rows=taxes.flatMap(id=>{
+    const a=measure(data,left,year,id),b=measure(data,right,year,id);
+    return Number.isFinite(a)&&Number.isFinite(b)?[{label:data.categories.get(id),a,b,delta:a-b}]:[];
+  }).toSorted((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,10);
+  if (!rows.length) return {text:'Нет сопоставимых налоговых строк по этим округам.',districtReference:true};
+  const title=`Налоговые поступления: ${leftName} и ${rightName}, ${year}`;
+  return {text:title,districtReference:true,
+    conclusion:`Наибольшая разница — ${rows[0].label}: ${signedAnswer(rows[0].delta,'млрд ₽')}.`,
+    note:`Разница рассчитана как «${leftName}» минус «${rightName}». Использованы итоговые строки формы по округам. Пропуски исключены. Строки отсортированы по модулю разницы.`,
+    table:answerTable(['Налог',`${leftName}, млрд ₽`,`${rightName}, млрд ₽`,'Разница, млрд ₽'],
+      rows.map(row=>[row.label,answerNumber(row.a),answerNumber(row.b),answerNumber(row.delta,true)]),title),
+    chart:{kind:'bars',title:'Разница между округами, млрд ₽',points:rows.slice(0,8).map(row=>({label:row.label,value:row.delta,text:signedAnswer(row.delta)}))}};
+}
+
+function taxDistrictComparison(query, data, view, years, selected) {
+  if (years.length<=1) {
+    const totals=compareDistrictTaxes(query,data,years[0]??view.year,selected);
+    if (totals) return totals;
+  }
+  if ((!selected.length && !/налог/.test(query)) || !/средн/.test(query) || !/округ/.test(query)) return null;
+  const targets = requestedRegions(query,data);
+  const subject = targets.filter(id=>data.territoryMeta.get(id)?.level==='subject');
+  if (years.length>1) return null;
+  const cross = selected.length===1 && crossDistrictComparison(query,data,years[0]??view.year,selected[0]);
+  if (cross) return cross;
+  if (!subject.length && /регион|субъект/.test(query) && /отклонен|разниц|отлича/.test(query)) {
+    const scope = targets.map(id=>data.territoryMeta.get(id)).filter(item=>item?.level==='district').map(item=>item.district);
+    return districtTaxExtremes(data,years[0]??view.year,selected.length ? selected : [view.category],scope,/процент|относительн/.test(query));
+  }
+  if (subject.length!==1) return null;
+  const [id] = subject;
+  const meta = data.territoryMeta.get(id);
+  if (!meta.district) return null;
+  const district = [...data.territoryMeta.values()].find(item=>item.level==='district' && item.district===meta.district)?.name || meta.district;
+  const peers = [...data.regions.keys()].filter(territory=>{
+    const item = data.territoryMeta.get(territory);
+    return item?.level==='subject' && item.district===meta.district;
+  });
+  const period = years[0] ?? view.year;
+  const taxes = selected.length ? selected : taxFamilies.flatMap(family=>incomeChildren(data,family));
+  const percent = /процент|относительн/.test(query);
+  const rows = taxes.flatMap(tax=>{
+    const amount = measure(data,id,period,tax);
+    const values = peers.map(peer=>measure(data,peer,period,tax)).filter(Number.isFinite);
+    if (!Number.isFinite(amount) || values.length<2) return [];
+    const mean = values.reduce((sum,value)=>sum+value,0)/values.length;
+    const difference = amount-mean;
+    return [{label:data.categories.get(tax),amount,mean,difference,percent:mean>0 ? difference/mean*100 : null,count:values.length}];
+  });
+  const metric = percent ? 'percent' : 'difference';
+  const top = rows.filter(row=>Number.isFinite(row[metric])).toSorted((a,b)=>Math.abs(b[metric])-Math.abs(a[metric])).slice(0,10);
+  const note = 'Среднее арифметическое по субъектам округа, включая выбранный регион. Агрегат округа исключён. Пропуски не заменены нулями. По умолчанию сортировка по модулю отклонения в млрд ₽.';
+  if (!top.length) return {text:'В этом виде бюджета нет сопоставимых строк для сравнения со средним по округу.',note};
+  const title = `${meta.name} и среднее по субъектам округа: ${district}, ${period}`;
+  return {text:title,periodLabel:String(period),note,
+    conclusion:`Наибольшее отклонение — ${top[0].label}: ${signedAnswer(top[0][metric],percent?'%':'млрд ₽')}.`,
+    table:answerTable(['Налог','Поступления, млрд ₽','Среднее, млрд ₽','Разница, млрд ₽','Отклонение, %','Субъектов с данными'],
+      top.map(row=>[row.label,answerNumber(row.amount),answerNumber(row.mean),answerNumber(row.difference,true),answerNumber(row.percent,true),answerNumber(row.count)]),title),
+    chart:{kind:'bars',title:percent?'Отклонение от среднего, %':'Отклонение от среднего, млрд ₽',
+      points:top.slice(0,6).map(row=>({label:row.label,value:row[metric],text:signedAnswer(row[metric])}))}};
+}
+
 function answerBudget(question, data, view) {
   question = normalizeBudgetQuestion(question);
   let query = key(question);
@@ -801,6 +937,8 @@ function answerBudget(question, data, view) {
   const explicitYears = [...new Set((key(questionContext).match(/\b(?:19|20|21|22)\d{2}\b/g) || []).map(Number))];
   const invalid = explicitYears.find(year => !data.periods.has(year));
   if (invalid) return unavailable(`За ${invalid} год данных нет. Доступны ${data.years.join(', ')}.`);
+  const comparison = taxDistrictComparison(query,data,view,explicitYears,selected);
+  if (comparison) return comparison;
   if (!selected.length && (named(question,incomeAliases).length ||
       /(?:^| )(?:акциз\S*|налог на\S*|налога на)(?: |$)/.test(query))) {
     return unavailable('Такой вид доходов не найден. Посмотрите список «Какие виды доходов доступны?».');
@@ -1125,6 +1263,61 @@ export function createPackedBudgetAnswer(income,index=0,params=new URLSearchPara
   return question=>{
     const result = answerBudget(question,data,{year,category,regions,base,metric:'amount',other:''});
     return {...result,sources:[...data.sources]};
+  };
+}
+
+export function createBudgetResearch(income) {
+  const defaultIndex = Math.max(0,income.budgets.findIndex(([label])=>label==='консолидированный бюджет субъекта Российской Федерации'));
+  const cache = new Map();
+  return (question,context) => {
+    const index = context['budget-kind'] ? income.budgets.findIndex(([label])=>label===context['budget-kind']) : defaultIndex;
+    if (index<0) return {notice:'Для выбранного вида бюджета нет подтверждённых данных.'};
+    if (!cache.has(index)) cache.set(index,packBudget(income,index));
+    const data = cache.get(index);
+    const kind = income.budgets[index][0];
+    if (context.period && !data.years.includes(Number(context.period))) return {kind,availableYears:data.years,
+      notice:'За выбранный период в проверенном бюджетном снимке данных нет.'};
+    const query = normalizeBudgetQuestion(question);
+    const year = data.years.includes(Number(context.period)) ? Number(context.period) : data.years.at(-1);
+    const category = [...data.categories].find(([id,label])=>id===context['budget-category'] || key(label)===key(context['budget-category']||''))?.[0] || key(total);
+    const resolution = resolveIncomeNames(query,data,{category});
+    const kinds = (resolution.selected?.length ? resolution.selected : [category]).slice(0,8);
+    const explicit = requestedRegions(query,data);
+    const filter = key(context.filter||'');
+    const level = context['budget-level'] || 'subject';
+    const candidates = [...data.regions].filter(([id,label])=>{
+      const actual = data.territoryMeta.get(id)?.level;
+      return (!filter || key(label).includes(filter)) && (actual===level || (level==='subject' && actual==='other'));
+    }).map(([id])=>id);
+    const selected = (context.regions||'').split(',').filter(id=>data.regions.has(id));
+    const breadth = /рейтинг|ранж|максим|миним|регион|субъект|все территор|округ/.test(key(query));
+    const districts = explicit.filter(id=>data.territoryMeta.get(id)?.level==='district');
+    const compareDistrictSubjects = districts.length && /регион|субъект|средн|выделя/.test(key(query));
+    const districtMembers = districts.map(id=>({id,members:[...data.regions.keys()].filter(member=>{
+      const meta = data.territoryMeta.get(member);
+      return meta?.level==='subject' && meta.district===data.territoryMeta.get(id).district;
+    })}));
+    const ids = compareDistrictSubjects ? [...new Set([...explicit,...districtMembers.flatMap(d=>d.members)])] :
+      explicit.length ? explicit : breadth || !selected.length ? candidates : selected;
+    const years = data.years;
+    const base = Number(context['budget-base']) || years.findLast(item=>item<year);
+    const view = {year,category,regions:explicit.length ? explicit : selected,base,metric:'amount',other:''};
+    const calculation = answerBudget(query,{...data,rankRegions:candidates},view);
+    const rows = ids.slice(0, Math.min(100,Math.floor(230 / (kinds.length * years.length)))).map(id=>[
+      data.regions.get(id), ...kinds.flatMap(kind=>years.map(period=>measure(data,id,period,kind)))
+    ]);
+    const districtBenchmarks = compareDistrictSubjects ? districtMembers.map(({id,members})=>({district:data.regions.get(id),
+      method:'Среднее арифметическое по субъектам с данными, без агрегата округа и без подстановки нулей',
+      comparisons:kinds.flatMap(kind=>years.map(period=>{
+        const values = members.map(member=>measure(data,member,period,kind)).filter(Number.isFinite);
+        return {indicator:data.categories.get(kind),period,count:values.length,
+          mean:values.length ? values.reduce((sum,value)=>sum+value,0)/values.length : null};
+      }))})) : undefined;
+    return {kind,period:year,base,years,unit:'млрд ₽',territoriesIncluded:rows.length,territoriesInScope:ids.length,
+      columns:['Территория',...kinds.flatMap(id=>years.map(period=>`${data.categories.get(id)} (${id}) · ${period}`))],
+      rows,districtBenchmarks,calculation:compareDistrictSubjects && !calculation.districtReference ? undefined : {text:calculation.text,conclusion:calculation.conclusion,lines:calculation.lines?.slice(0,16),
+        note:calculation.note,amount:calculation.amount,chart:calculation.chart,table:calculation.table && {...calculation.table,rows:calculation.table.rows.slice(0,16)}},
+      provenance:[...data.sources]};
   };
 }
 
@@ -2157,13 +2350,24 @@ $('reset').addEventListener('click', () => {
 });
 
 
-$('ask').addEventListener('submit', event => {
+let questionRevision = 0;
+$('ask').addEventListener('submit', async event => {
   event.preventDefault();
-  const result = answerBudget($('question').value, data, view);
-
-  $('answer').innerHTML = budgetAnswerMarkup(result,panelMain.classList.contains('desktop-layout'));
-  bindBudgetAnswerTables($('answer'),result);
+  if ($('ask').querySelector('[type=submit]').disabled) return;
+  const revision = ++questionRevision;
+  const question = $('question').value.trim();
+  const {calculation,documents} = localBudgetDocumentSearch() ? splitBudgetQuestion(question,true) : {calculation:question};
+  const result = calculation && answerBudget(calculation, data, view);
+  const calculationHtml = result ? budgetAnswerMarkup(result,panelMain.classList.contains('desktop-layout')) : '';
+  $('answer').innerHTML = calculationHtml;
+  if (result) bindBudgetAnswerTables($('answer'),result);
   $('answer').hidden = false;
+  if (documents) {
+    $('answer').insertAdjacentHTML('beforeend','<section data-budget-document-answer><p>Ищем в локальном бюджетном архиве…</p></section>');
+    const section = $('answer').querySelector('[data-budget-document-answer]');
+    const html = await budgetDocumentMarkup(documents,signal);
+    if (revision===questionRevision && !signal?.aborted) section.innerHTML = html;
+  }
 });
 const voiceButton = $('question-voice');
 const voiceStatus = $('question-voice-status');

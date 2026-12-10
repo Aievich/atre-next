@@ -9,11 +9,13 @@ import {esc as e,norm,search,fmt,signed,metrics,csvRows,buildSearchIndex,answerC
 import {renderTags,filterPublications,enhancePageCarousels,renderNews,renderNewsArticle} from './publications.mjs';
 import {matchesTaxonomy,sectors,taxonomyFields,bindTaxonomy} from './taxonomy.mjs';
 import {mediaPage,aboutPage,teamPage,partnersPage,consultingRequestPage} from './agency-pages.mjs';
-import {agencyProjects,projectHref,projectsPage,projectPage,directionsPage,expertisePage} from './agency-expertise.mjs';
+import {agencyProjects,projectHref,projectsPage,projectPage,directionsPage,expertisePage,researchPractices} from './agency-expertise.mjs';
 import {renderRegionalBudgets} from './regional-budgets.mjs';
 import {geoanalyticsPage,geoRoute,workspaceParams,geoDatasetSearchEntries,geoVoiceLayers} from './geoanalytics.mjs';
 import {budgetImportAvailable,detectBudgetPlatform,loadBudgetPlatformData,localBudgetMetadata,mountBudgetIncome} from './budget-platform.mjs';
+import {budgetDocumentMarkup,budgetDocumentQuestion,localBudgetDocumentSearch,splitBudgetQuestion} from './budget-documents.mjs';
 import {desktopLayout} from './desktop-layout.mjs';
+import {renderClientEditorial} from './client-editorial.mjs';
 const $=s=>document.querySelector(s), main=$('#main');
 const C=await fetch('/data/source-corpus.json').then(r=>r.json());
 const news=await fetch('/data/news.json').then(r=>r.json());
@@ -27,7 +29,6 @@ let currentAtlasState,assistantMaterial='',returnAtlas='',assistantScope='';
 const safeReturn=v=>/^\/(?:atlas|geoanalytics)(?:\?|$)/.test(v||'')?v:'';
 const saved=()=>{try{return JSON.parse(localStorage.getItem('atre-saved')||'[]')}catch{return []}};
 const typeName=m=>m.type==='monitoring'?'Мониторинг':m.format==='digital'?'Цифровой доклад':'Доклад · PDF';
-const topicName=id=>C.topics.find(t=>t.id===id)?.short||id;
 const date=v=>v?new Date(v).toLocaleDateString('ru-RU',{month:'long',year:'numeric'}):'';
 const href=m=>'#/study/'+m.id;
 const a=(url,label,cl='')=>`<a class="${cl}" href="${e(url)}" ${/^https?:/.test(url)||/\.pdf/.test(url)?'target="_blank" rel="noopener noreferrer"':''}>${label}</a>`;
@@ -43,7 +44,7 @@ let stopPageCarousels = () => {};
 let previousAtlasView = '';
 function shell(route){$('#header').innerHTML=`<div class="mast"><a href="#/" aria-label="АТРЭ, главная"><img src="/brand/logo-full-dark.svg" alt="АТРЭ" class="logo"></a><nav aria-label="Основные разделы">${[['news','Новости'],['topics','Консалтинг'],['studies','Исследования'],['geoanalytics','Аналитическая платформа'],['about','Об АТРЭ'],['media','Для СМИ']].map(([id,label])=>a('#/'+id,label,route===id?'active':'')).join('')}</nav><div class="utilities">${voiceLaunch}${a('#/client','Клиентам','client-link')}${a('#/search',icon+'<span>Поиск</span>','search-link')}${a('#/assistant','Спросить АТРЭ <span>↗</span>','assistant-link')}${a('#/employee','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg>','employee-icon')}</div></div>`;$('.employee-icon').setAttribute('aria-label','Сотрудникам: демонстрационный кабинет');$('.employee-icon').title='Сотрудникам';$('#footer').innerHTML=`<div class="footer-top"><img src="/brand/logo-full-light.svg" alt="АТРЭ"><p>От аналитического вопроса<br>к проверяемому решению.</p>${a('#/assistant','Спросить АТРЭ ↗')}</div><div class="footer-social" role="group" aria-label="АТРЭ в соцсетях"><strong>АТРЭ в соцсетях</strong>${a('https://t.me/agencytde','Telegram','social-link')}</div><div class="footer-bottom"><span>© АТРЭ, 2026 · Открытые исследования и данные</span><div>${a('#/sources','Источники и границы данных')}${a('#/employee','Сотрудникам ↗')}</div></div>`;}
 function heading(kicker,title,desc='',tools=''){return `<div class="page-heading"><div><p class="eyebrow">${kicker}</p><h1>${title}</h1>${desc?`<p class="lead">${desc}</p>`:''}</div>${tools}</div>`}
-function cards(ms,tagFilters){return `<div class="material-grid">${ms.map(m=>`<article class="material-card flip-card"><div class="flip-inner"><div class="card-front"><div class="card-art ${e(m.shelf||'')}">${m.coverHref?`<img src="${e(m.coverHref)}" alt="Обложка ${e(m.shortTitle)}">`:`<div class="cover-type">АТРЭ<span>${e(m.shortTitle||'Исследование')}</span><small>${e(date(m.date))}</small></div>`}<span class="format">${typeName(m)}</span></div><div class="card-body"><small>${e(date(m.date))} <span>·</span> ${e((m.topics||[]).map(topicName).slice(0,1).join(''))}</small><h3>${a(href(m),e(m.title))}</h3><p>${e(m.summary||'Материал АТРЭ. Откройте первоисточник и доступные данные.')}</p>${renderTags(m,tagFilters)}<div class="card-bottom">${a(href(m),'Изучить материал <span>↗</span>')}${btn(saved().some(s=>s.id===m.id)?'✓':'＋','save:'+m.id,'save-button')}</div></div></div>${flipBack(m,C)}</div><button class="flip-toggle" aria-expanded="false" aria-label="Ключевые цифры: ${e(m.shortTitle||m.title)}">Цифры доклада ↻</button></article>`).join('')}</div>`}
+function cards(ms,tagFilters){return `<div class="material-grid">${ms.map(m=>`<article class="material-card flip-card"><div class="flip-inner"><div class="card-front"><div class="card-art ${e(m.shelf||'')}">${m.coverHref?`<img src="${e(m.coverHref)}" alt="Обложка ${e(m.shortTitle)}">`:`<div class="cover-type">АТРЭ<span>${e(m.shortTitle||'Исследование')}</span><small>${e(date(m.date))}</small></div>`}<span class="format">${typeName(m)}</span></div><div class="card-body"><small>${e(date(m.date))} <span>·</span> ${e(typeName(m))}</small><h3>${a(href(m),e(m.title))}</h3><p>${e(m.summary||'Материал АТРЭ. Откройте оригинальный материал и доступные данные.')}</p>${renderTags(m,tagFilters)}<div class="card-bottom">${a(href(m),'Изучить материал <span>↗</span>')}${btn(saved().some(s=>s.id===m.id)?'✓':'＋','save:'+m.id,'save-button')}</div></div></div>${flipBack(m,C)}</div><button class="flip-toggle" aria-expanded="false" aria-label="Ключевые цифры: ${e(m.shortTitle||m.title)}">Цифры доклада ↻</button></article>`).join('')}</div>`}
 function kpis(m){return `<div class="kpi-grid">${(m.keyMetrics||[]).map(k=>`<div class="kpi"><strong>${e(k.value)}</strong><p>${e(k.label)}</p><small>${e(k.period)} · ${e(k.source||'АТРЭ')}</small>${k.sourceHref?source(k.sourceHref,'Источник ↗'):''}</div>`).join('')}</div>`}
 function home(params){
   const section = params.get('section');
@@ -74,15 +75,15 @@ function studyList(params) {
   const tag = params.get('tag') || '';
   main.innerHTML = `<div class="container">
     ${heading('ИССЛЕДОВАНИЯ','Знание, с которым<br>можно работать.','Доклады, цифровые публикации и мониторинги — с источниками и доступными данными.')}
-    ${materials[0]?`<section class="catalog-feature"><div class="catalog-feature-art" aria-hidden="true"></div><div><p class="eyebrow">ИССЛЕДОВАНИЕ АТРЭ</p><h2>${e(materials[0].title)}</h2><p>${e(materials[0].summary||materials[0].description||'Анализ тенденций и данных — с возможностью перейти к материалу и его источникам.')}</p>${a(href(materials[0]),'Открыть исследование ↗','catalog-feature-link')}</div></section>`:''}
-    <div class="filterbar catalog-filterbar">
+    ${materials[0]?`<section class="catalog-feature"><div class="catalog-feature-art" aria-hidden="true">${materials[0].coverHref?`<img src="${e(materials[0].coverHref)}" alt="" loading="lazy">`:''}</div><div><p class="eyebrow">ИССЛЕДОВАНИЕ АТРЭ</p><h2>${e(materials[0].title)}</h2><p>${e(materials[0].summary||materials[0].description||'Анализ тенденций и данных — с возможностью перейти к материалу и его источникам.')}</p>${a(href(materials[0]),'Открыть исследование ↗','catalog-feature-link')}</div></section>`:''}
+    <p class="catalog-guide">Используйте фильтры по формату, практике, отрасли и дате. Кнопка «Цифры доклада» открывает показатели и источники.</p><div class="filterbar catalog-filterbar">
       <label>Поиск<input id="catalog-query" placeholder="Название или ключевое слово" aria-label="Фильтр исследований"></label>
       <label>Формат<select id="catalog-type">
         <option value="all">Все форматы</option><option value="digital">Цифровые доклады</option>
         <option value="pdf">PDF</option><option value="monitoring">Мониторинги</option>
       </select></label>
-      <label>Направление<select id="catalog-topic"><option value="">Все направления</option>
-        ${C.topics.filter(t=>materials.some(item=>item.topics.includes(t.id))).map(t=>`<option value="${t.id}">${e(t.short)}</option>`).join('')}
+      <label>Практика<select id="catalog-practice"><option value="">Все практики</option>
+        ${expertise.practices.filter(p=>materials.some(item=>researchPractices[item.id]?.includes(p.id))).map(p=>`<option value="${e(p.id)}">${e(p.title)}</option>`).join('')}
       </select></label>
       <label>Отрасль<select id="catalog-sector"><option value="">Все отрасли</option>
         ${sectors.filter(([id])=>materials.some(item=>matchesTaxonomy(C,item,{sector:id}))).map(([id,label])=>`<option value="${id}">${e(label)}</option>`).join('')}
@@ -95,7 +96,7 @@ function studyList(params) {
     <div id="catalog-results"></div>
   </div>`;
   const fields = {
-    query: $('#catalog-query'), format: $('#catalog-type'), topic: $('#catalog-topic'),
+    query: $('#catalog-query'), format: $('#catalog-type'), practice: $('#catalog-practice'),
     sector: $('#catalog-sector'), from: $('#catalog-from'), to: $('#catalog-to')
   };
   for (const [key,field] of Object.entries(fields)) {
@@ -110,8 +111,8 @@ function studyList(params) {
       clearTag.href = '#/studies'+(next.size?'?'+next:'');
     }
     const {from,to} = fields;
-    const rows = filterPublications(materials.filter(item=>matchesTaxonomy(C,item,{sector:fields.sector.value})), {
-      tag, query: fields.query.value, format: fields.format.value, topic: fields.topic.value,
+    const rows = filterPublications(materials.filter(item=>matchesTaxonomy(C,item,{sector:fields.sector.value}) && (!fields.practice.value || researchPractices[item.id]?.includes(fields.practice.value))), {
+      tag, query: fields.query.value, format: fields.format.value,
       from: from.value, to: to.value
     });
     const invalidDates = from.value && to.value && from.value > to.value;
@@ -153,7 +154,7 @@ function atlasPage(params) {
   const allLayers = atlasLayers.map(([id,title]) => ({
     id,title,materialId:id==='cod'?'cod-2026':tableData.find(dataset=>dataset.id===id)?.materialId
   }));
-  const scope = {sector:params.get('sector'),topic:params.get('topic')};
+  const scope = {sector:params.get('sector')};
   const layers = allLayers.filter(item=>matchesTaxonomy(C,item,scope));
   const selectedLayer = layers.find(item=>item.id===(params.get('layer')||'cod')) || layers[0];
   const controls = `<div class="taxonomy-controls">${taxonomyFields(C,params,allLayers)}</div>`;
@@ -162,7 +163,7 @@ function atlasPage(params) {
     main.innerHTML = `<div class="container atlas">${heading('АНАЛИТИЧЕСКАЯ ПЛАТФОРМА','Сравнение территорий')}${controls}<p class="empty">Нет слоёв по выбранной отрасли и направлению.</p></div>`;
   } else {
     if (selectedLayer.id!==(params.get('layer')||'cod')) {
-      for (const key of [...params.keys()]) if (key!=='sector'&&key!=='topic') params.delete(key);
+      for (const key of [...params.keys()]) if (key!=='sector') params.delete(key);
       if (selectedLayer.id!=='cod') params.set('layer',selectedLayer.id);
       history.replaceState(null,'','#/atlas'+(params.size?'?'+params:''));
     }
@@ -174,7 +175,7 @@ function atlasPage(params) {
     currentPicker.replaceWith(nextPicker);
     nextPicker.onchange = () => {
       const next = new URLSearchParams({detail:'1'});
-      for (const key of ['sector','topic']) if (params.has(key)) next.set(key,params.get(key));
+      if (params.has('sector')) next.set('sector',params.get('sector'));
       if (nextPicker.value!=='cod') next.set('layer',nextPicker.value);
       location.hash = '/atlas'+(next.size?'?'+next:'');
     };
@@ -242,7 +243,7 @@ function askAtre(params, legacyRequest, signal) {
   if (legacyRequest) history.replaceState(null,'',address(teamParams));
   document.title = 'Спросить АТРЭ · АТРЭ';
   if (team) {
-    consultingRequestPage(main,params,teamQuestion);
+    consultingRequestPage(main,params,teamQuestion||params.get('question')||'');
     teamQuestion = '';
   } else assistant(params);
   main.firstElementChild.classList.add('ask-page');
@@ -271,7 +272,6 @@ function askAtre(params, legacyRequest, signal) {
     move($('.assistant-context'),settings);
     move($('.assistant-side'),settings);
     move(form,chatPanel,settings);
-    if (localBudgetMetadata() && params.get('dataset')!=='regional-budgets') insert(chatPanel,'<p class="assistant-active-source"><a class="source" href="#/assistant?dataset=regional-budgets">Спросить по доходам бюджетов субъектов РФ ↗</a></p>',form);
     const datasetContext = $('.assistant-dataset-context');
     const material = materials.find(item=>item.id===assistantMaterial);
     if (datasetContext) move(datasetContext,chatPanel,form);
@@ -313,10 +313,26 @@ function appendAnswer(q,html,bind) {
   $('#assistant-question').value='';
   $('#messages').lastElementChild?.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
-async function answer(q){if(!q.trim())return;
+async function answer(q) {
+  if (!q.trim() || $('#assistant-form').querySelector('[type=submit],button[aria-label="Отправить вопрос"]').disabled) return;
+  await answerRules(q);
+}
+
+async function answerRules(q){
   const params = new URLSearchParams(location.hash.split('?')[1]);
   const dataset = params.get('dataset');
-  const scope = assistantRoute(q,{dataset,material:assistantMaterial,budgetAvailable:Boolean(localBudgetMetadata())});
+  const {calculation,documents} = localBudgetDocumentSearch() ? splitBudgetQuestion(q,dataset==='regional-budgets') : {calculation:q};
+  const scope = calculation && assistantRoute(calculation,{dataset,material:assistantMaterial,budgetAvailable:Boolean(localBudgetMetadata())});
+  if (documents && scope!=='budget') {
+    const form = $('#assistant-form');
+    const submit = form.querySelector('button[aria-label="Отправить вопрос"]');
+    submit.disabled = true;
+    try {
+      const html = await budgetDocumentMarkup(documents,desktopSession.signal);
+      if (form.isConnected) appendAnswer(q,html);
+    } finally { submit.disabled = false; }
+    return;
+  }
   if(scope==='budget'){
     if(dataset!=='regional-budgets') for(const field of ['period','columns','filter','budget-category','budget-level','budget-base']) params.delete(field);
     const form = $('#assistant-form');
@@ -325,13 +341,14 @@ async function answer(q){if(!q.trim())return;
     submit.disabled = true;
     try {
       const [{income},engine] = await Promise.all([loadBudgetPlatformData(),import('./budget-platform-runtime.mjs')]);
-      const result = await engine.answerPackedBudget(income,q,params);
+      const [result, excerpts] = await Promise.all([engine.answerPackedBudget(income,calculation,params),
+        documents ? budgetDocumentMarkup(documents,desktopSession.signal) : '']);
       if (!form.isConnected) return;
       params.set('dataset','regional-budgets');
       params.delete('budget-question');
       const sources = result.sources.map(value=>`<li>${e(value)}</li>`).join('');
-      appendAnswer(q,`<div class="chat-budget-answer">${engine.budgetAnswerMarkup(result)}
-        <h4>Источники</h4><ul>${sources}</ul><a class="source" href="#/geoanalytics?${e(params)}">Доходы бюджетов субъектов РФ ↗</a></div>`,
+      appendAnswer(q,`<div class="chat-budget-answer"><p class="caption">Rules · расчёт по доходам бюджета</p>${engine.budgetAnswerMarkup(result)}
+        <h4>Источники</h4><ul>${sources}</ul><a class="source" href="#/geoanalytics?${e(params)}">Доходы бюджетов субъектов РФ ↗</a></div>${excerpts}`,
         root=>engine.bindBudgetAnswerTables(root,result));
     } catch {
       if (form.isConnected) appendAnswer(q,'<p>Бюджетные данные сейчас недоступны. Попробуйте ещё раз.</p>');
@@ -383,18 +400,6 @@ async function answer(q){if(!q.trim())return;
   appendAnswer(q,html);
 }
 function aLinkAtlas(met,ids){return a('#/geoanalytics?dataset=territories&columns='+['cons','peak','cap'][met]+'&regions='+ids.join(',')+'&compare='+ids.slice(0,3).join(',')+'&view=rank','Открыть это сравнение ↗','button secondary')}
-function topicPage(id) {
-  const topic = C.topics.find(item=>item.id===id);
-  if (!topic) return notFound();
-  const related = projects.filter(project=>project.topics.includes(id));
-  main.innerHTML=`<div class="container agency-page">${a('#/topics?view=themes','← Темы исследований','breadcrumb')}
-    ${heading('ТЕМА',e(topic.title),'Исследования, данные и проекты по этой теме.')}
-    <section class="agency-section"><h2>Исследования и данные</h2>${cards(materials.filter(m=>m.topics.includes(id)))}</section>
-    ${related.length?`<section class="agency-section"><div class="section-title"><h2>Проектный опыт</h2>
-      ${a('#/about/projects?topic='+encodeURIComponent(id),'Все проекты')}</div>
-      <div class="related-list">${related.map(p=>a(projectHref(p.id),e(p.title))).join('')}</div></section>`:''}
-  </div>`;
-}
 function employee(){main.innerHTML=`<div class="container employee-page">${heading('СОТРУДНИКАМ','Ваш рабочий контекст.','Демонстрационный кабинет · без авторизации. Здесь нет закрытых документов и персональных записей.')}<div class="service-grid">${[['01','Внутренний портал АТРЭ','Рабочая среда агентства','https://portal.agencytde.ru/'],['02','Платформа АТРЭ','Библиотека первоисточников — оригиналы документов. Реестр источников — база источников данных. Методики и расчёты — методы, модели и результаты аналитических расчётов.','https://etda-ap.ru/login'],['03','АТРЭ ГЕОЭКОНОМИКА','Геоэкономическая аналитика','https://olgamanusadzhian.github.io/atre-geoeconomics/']].map(([n,title,desc,url])=>`<article class="service-card"><span>${n}</span><h2>${title}</h2><p>${desc}</p>${a(url,'Открыть систему ↗','button dark')}<small>Вход в системе выполняется отдельно.</small></article>`).join('')}</div><section class="section compact"><div class="section-title"><div><p class="eyebrow">ЛИЧНАЯ ПОДБОРКА В ЭТОМ БРАУЗЕРЕ</p><h2>Вернуться к важному</h2></div>${btn('Экспортировать подборку ↓','export-collection','button secondary')}</div>${saved().length?`<div class="related-list">${saved().map(s=>`<div>${a(s.href,e(s.title)+' ↗')}${btn('Убрать','remove:'+s.id,'text-button')}</div>`).join('')}</div>`:'<div class="empty">Пока пусто. Сохраняйте исследования и срезы атласа — они появятся здесь. Подборка хранится только в этом браузере.</div>'}</section><div class="note"><strong>Что можно добавить на следующем этапе</strong><p>Авторизацию сотрудников, защищённые заметки, подборки для встреч и редакционное согласование. В этой демонстрации эти возможности не имитируются.</p></div></div>`}
 function sources(){main.innerHTML=`<div class="container">${heading('ПРОИСХОЖДЕНИЕ И ОГРАНИЧЕНИЯ','Проверяемость —<br>часть интерфейса.','Используются опубликованные материалы АТРЭ и сохранённые проекции данных.')}<div class="source-grid"><section><h2>Что входит в корпус</h2><p>${materials.length} материалов: 12 докладов и один мониторинг. ${C.pdfPages.length} страниц PDF, 19 исходных таблиц. Два доклада имеют цифровое представление.</p><p>Поиск использует формы слов, точные числа и подготовленные сокращения. Помощник не подключён к внешней модели и не генерирует факты вне корпуса.</p><h2>Факт, прогноз и сценарий</h2><p>Энергетические значения атласа — прогнозные изменения 2025–2031. Спортивный калькулятор — условный сценарий выручки. Мониторинг — сохранённый выпуск; разные показатели могут иметь разные периоды.</p><h2>Публичный режим</h2><p>Кабинет открыт для демонстрации. Избранное сохраняется в вашем браузере; закрытые данные и реальные учётные записи отсутствуют.</p></section><section><h2>Материалы и первоисточники</h2><div class="related-list">${materials.map(m=>`<div>${a(href(m),e(m.title))}${m.pdfHref?source(m.pdfHref,'Оригинальный PDF ↗'):''}</div>`).join('')}</div>${a('/data/provenance.json','Реестр происхождения файлов ↓','button secondary')}</section></div></div>`}
 function newsPage(parts) {
@@ -410,6 +415,15 @@ function newsPage(parts) {
 function notFound(){main.innerHTML=`<div class="container">${heading('СТРАНИЦА НЕ НАЙДЕНА','Продолжим исследование?','Выберите материал в каталоге или воспользуйтесь поиском.')}${a('#/search','Открыть поиск','button dark')}</div>`}
 let lastSection;
 let desktopSession;
+// Preserve the consulting reading position on history traversal without changing other routes.
+const consultingScrollPositions = new Map();
+let consultingRenderedHash = location.hash;
+let consultingHistoryTraversal = false;
+window.addEventListener('popstate',()=>{ consultingHistoryTraversal = true; });
+document.addEventListener('click',event=>{
+  const target = event.target.closest('a[href^="#/"]');
+  if (target && consultingRenderedHash.startsWith('#/topics')) consultingScrollPositions.set(consultingRenderedHash,window.scrollY);
+},true);
 function route() {
   desktopSession?.abort();
   desktopSession = new AbortController();
@@ -490,7 +504,7 @@ function route() {
       previousAtlasView='';
       break;
     }
-    case 'client':clientPage(main);break;
+    case 'client':renderClientEditorial(main);break;
     case 'request':
     case 'assistant':askAtre(params,section==='request',desktopSession.signal);break;
     case 'dataset':dataPage(parts[1]);break;
@@ -500,8 +514,7 @@ function route() {
       else if (parts[3]||!expertisePage(main,C,expertise,projects,parts[1],parts[2],cards)) notFound();
       break;
     case 'topic':
-      if (parts[1]) topicPage(parts[1]);
-      else directionsPage(main,C,expertise,projects,'themes');
+      location.replace('#/topics');
       break;
     case 'employee': {
       if (parts[1]==='import') {
@@ -518,6 +531,13 @@ function route() {
     case 'sources':sources();break;
     default:notFound();
   }
+  const currentConsultingHash=location.hash;
+  if (consultingHistoryTraversal && currentConsultingHash.startsWith('#/topics') && consultingScrollPositions.has(currentConsultingHash)) {
+    const y=consultingScrollPositions.get(currentConsultingHash);
+    requestAnimationFrame(()=>window.scrollTo(0,y));
+  }
+  consultingRenderedHash=currentConsultingHash;
+  consultingHistoryTraversal=false;
 }
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2500)}
 function download(name,data,type='text/csv;charset=utf-8'){const blob=new Blob([data],{type}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}

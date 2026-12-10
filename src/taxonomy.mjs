@@ -6,10 +6,10 @@ export const sectors = [
   ['industry','Промышленность'],
   ['infrastructure','Строительство и инфраструктура'],
   ['transport','Транспорт и логистика'],
-  ['finance','Финансовый сектор'],
+  ['finance','Финансовая отрасль'],
   ['digital','Цифровая экономика'],
   ['agriculture','Агропромышленный комплекс'],
-  ['hightech','Высокотехнологичный сектор'],
+  ['hightech','Высокотехнологичная отрасль'],
   ['environment','Экология и экономика замкнутого цикла'],
   ['health','Фармацевтика и биотехнологии'],
   ['creative','Креативные индустрии и медиа'],
@@ -54,8 +54,7 @@ export function taxonomySelect(name, label, options, selected = '', allLabel = n
 
 export function taxonomyFields(corpus, params, items) {
   const available = items.map(item=>classification(corpus,item));
-  return taxonomySelect('sector','Отрасль',sectors.filter(([id])=>available.some(item=>item.sectors.includes(id))),params.get('sector'))+
-    taxonomySelect('topic','Направление',corpus.topics.filter(t=>available.some(item=>item.topics.includes(t.id))).map(t=>[t.id,t.short]),params.get('topic'));
+  return taxonomySelect('sector','Отрасль',sectors.filter(([id])=>available.some(item=>item.sectors.includes(id))),params.get('sector'));
 }
 
 export function bindTaxonomy(root, route, params) {

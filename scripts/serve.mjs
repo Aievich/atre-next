@@ -1,10 +1,13 @@
 import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
+import {createBudgetDocuments} from './budget-documents.mjs';
 import {consultingFields,handlePressRequest} from './press-inbox.mjs';
 
 const root=path.resolve('dist');
 const draftFiles=new Map([
+  ['/drafts/expertise-map-concepts.html',path.resolve('src/expertise-map-concepts.html')],
+  ['/drafts/map-practices-demo.html',path.resolve('src/map-practices-demo.html')],
   ['/drafts/polimery-2026.html',path.resolve('src/polimery-2026-draft.html')],
   ['/drafts/polymer-summary.mjs',path.resolve('src/polymer-summary.mjs')]
 ]);
@@ -14,9 +17,12 @@ const inbox=path.resolve(process.env.ATRE_PRESS_INBOX||'.local/press-requests');
 const consultingInbox=path.resolve(process.env.ATRE_CONSULTING_INBOX||'.local/consulting-requests');
 const port=Number(process.env.ATRE_SITE_PORT||8173);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.pdf':'application/pdf','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
-http.createServer(async (req,res)=>{
+const budgetDocuments=createBudgetDocuments();
+const server=http.createServer(async (req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost');
+    const documentRequest=url.pathname.match(/^\/api\/budget-documents(?:\/(\d{2}))?$/);
+    if (documentRequest) return await budgetDocuments(req,res,documentRequest[1]);
     if (url.pathname==='/api/press-requests') return await handlePressRequest(req,res,inbox);
     if (url.pathname==='/api/consulting-requests') return await handlePressRequest(req,res,consultingInbox,consultingFields);
     if (req.method!=='GET'&&req.method!=='HEAD') {
@@ -54,3 +60,8 @@ http.createServer(async (req,res)=>{
     res.end('Not found');
   }
 }).listen(port,'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+port));
+
+for (const signal of ['SIGINT','SIGTERM']) process.once(signal,async()=>{
+  server.close();
+  await assistant.stop();
+});

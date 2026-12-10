@@ -1,0 +1,2832 @@
+{
+  "source": "cff471e1383aefb7c58dc8d502cd4a7b91707fcd330644e4f1a725ed04581f34",
+  "regions": [
+    {
+      "code": "geo-ru-region-26",
+      "name": "Белгородская область",
+      "oktmo": "14000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Белгородская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-27",
+      "name": "Брянская область",
+      "oktmo": "15000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Брянская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-28",
+      "name": "Владимирская область",
+      "oktmo": "17000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Владимирская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-31",
+      "name": "Воронежская область",
+      "oktmo": "20000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Воронежская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-33",
+      "name": "Ивановская область",
+      "oktmo": "24000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ивановская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-36",
+      "name": "Тверская область",
+      "oktmo": "28000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Тверская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-37",
+      "name": "Калужская область",
+      "oktmo": "29000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Калужская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-41",
+      "name": "Костромская область",
+      "oktmo": "34000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Костромская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-44",
+      "name": "Курская область",
+      "oktmo": "38000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Курская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-46",
+      "name": "Липецкая область",
+      "oktmo": "42000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Липецкая область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-moscow-oblast",
+      "name": "Московская область",
+      "oktmo": "46000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Московская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-54",
+      "name": "Орловская область",
+      "oktmo": "54000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Орловская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-59",
+      "name": "Рязанская область",
+      "oktmo": "61000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Рязанская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-63",
+      "name": "Смоленская область",
+      "oktmo": "66000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Смоленская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-64",
+      "name": "Тамбовская область",
+      "oktmo": "68000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Тамбовская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-66",
+      "name": "Тульская область",
+      "oktmo": "70000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Тульская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-71",
+      "name": "Ярославская область",
+      "oktmo": "78000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ярославская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-moscow",
+      "name": "Москва",
+      "oktmo": "45000000",
+      "federalTreasuryDistrict": "geo-ru-fo-1",
+      "administrativeParent": "geo-ru",
+      "geometry": "Москва",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-06",
+      "name": "Республика Карелия",
+      "oktmo": "86000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Карелия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-07",
+      "name": "Республика Коми",
+      "oktmo": "87000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Коми",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-24",
+      "name": "Архангельская область",
+      "oktmo": "11000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Архангельская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-30",
+      "name": "Вологодская область",
+      "oktmo": "19000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Вологодская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-35",
+      "name": "Калининградская область",
+      "oktmo": "27000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Калининградская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-45",
+      "name": "Ленинградская область",
+      "oktmo": "41000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ленинградская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-49",
+      "name": "Мурманская область",
+      "oktmo": "47000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Мурманская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-50",
+      "name": "Новгородская область",
+      "oktmo": "49000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Новгородская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-57",
+      "name": "Псковская область",
+      "oktmo": "58000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Псковская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-72",
+      "name": "г. Санкт-Петербург",
+      "oktmo": "40000000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru",
+      "geometry": "Санкт-Петербург",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-84",
+      "name": "Ненецкий автономный округ",
+      "oktmo": "11800000",
+      "federalTreasuryDistrict": "geo-ru-fo-2",
+      "administrativeParent": "geo-ru-region-24",
+      "geometry": "Ненецкий автономный округ",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-05",
+      "name": "Республика Калмыкия",
+      "oktmo": "85000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Калмыкия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-18",
+      "name": "Краснодарский край",
+      "oktmo": "03000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Краснодарский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-25",
+      "name": "Астраханская область",
+      "oktmo": "12000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Астраханская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-29",
+      "name": "Волгоградская область",
+      "oktmo": "18000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Волгоградская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-58",
+      "name": "Ростовская область",
+      "oktmo": "60000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ростовская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-70",
+      "name": "Запорожская область",
+      "oktmo": "23000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Запорожская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-74",
+      "name": "г. Севастополь",
+      "oktmo": "67000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "г. Севастополь",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-75",
+      "name": "Республика Крым",
+      "oktmo": "35000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Крым",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-76",
+      "name": "Республика Адыгея",
+      "oktmo": "79000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Адыгея",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-82",
+      "name": "Донецкая Народная Республика",
+      "oktmo": "21000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Донецкая Народная Республика",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-83",
+      "name": "Луганская Народная Республика",
+      "oktmo": "43000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Луганская Народная Республика",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-97",
+      "name": "Херсонская область",
+      "oktmo": "74000000",
+      "federalTreasuryDistrict": "geo-ru-fo-3",
+      "administrativeParent": "geo-ru",
+      "geometry": "Херсонская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-03",
+      "name": "Республика Дагестан",
+      "oktmo": "82000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Дагестан",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-04",
+      "name": "Кабардино-Балкарская Республика",
+      "oktmo": "83000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Кабардино-Балкарская республика",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-10",
+      "name": "Республика Северная Осетия - Алания",
+      "oktmo": "90000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Северная Осетия - Алания",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-14",
+      "name": "Республика Ингушетия",
+      "oktmo": "26000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ингушетия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-21",
+      "name": "Ставропольский край",
+      "oktmo": "07000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ставропольский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-79",
+      "name": "Карачаево-Черкесская Республика",
+      "oktmo": "91000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Карачаево-Черкесская республика",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-94",
+      "name": "Чеченская Республика",
+      "oktmo": "96000000",
+      "federalTreasuryDistrict": "geo-ru-fo-4",
+      "administrativeParent": "geo-ru",
+      "geometry": "Чеченская республика",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-01",
+      "name": "Республика Башкортостан",
+      "oktmo": "80000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Башкортостан",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-08",
+      "name": "Республика Марий Эл",
+      "oktmo": "88000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Марий Эл",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-09",
+      "name": "Республика Мордовия",
+      "oktmo": "89000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Мордовия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-11",
+      "name": "Республика Татарстан",
+      "oktmo": "92000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Татарстан",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-13",
+      "name": "Удмуртская Республика",
+      "oktmo": "94000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Удмуртская республика",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-15",
+      "name": "Чувашская Республика",
+      "oktmo": "97000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Чувашия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-32",
+      "name": "Нижегородская область",
+      "oktmo": "22000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Нижегородская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-40",
+      "name": "Кировская область",
+      "oktmo": "33000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Кировская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-42",
+      "name": "Самарская область",
+      "oktmo": "36000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Самарская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-53",
+      "name": "Оренбургская область",
+      "oktmo": "53000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Оренбургская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-55",
+      "name": "Пензенская область",
+      "oktmo": "56000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Пензенская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-56",
+      "name": "Пермский край",
+      "oktmo": "57000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Пермский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-60",
+      "name": "Саратовская область",
+      "oktmo": "63000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Саратовская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-68",
+      "name": "Ульяновская область",
+      "oktmo": "73000000",
+      "federalTreasuryDistrict": "geo-ru-fo-5",
+      "administrativeParent": "geo-ru",
+      "geometry": "Ульяновская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-43",
+      "name": "Курганская область",
+      "oktmo": "37000000",
+      "federalTreasuryDistrict": "geo-ru-fo-6",
+      "administrativeParent": "geo-ru",
+      "geometry": "Курганская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-62",
+      "name": "Свердловская область",
+      "oktmo": "65000000",
+      "federalTreasuryDistrict": "geo-ru-fo-6",
+      "administrativeParent": "geo-ru",
+      "geometry": "Свердловская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-67",
+      "name": "Тюменская область",
+      "oktmo": "71000000",
+      "federalTreasuryDistrict": "geo-ru-fo-6",
+      "administrativeParent": "geo-ru",
+      "geometry": "Тюменская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-69",
+      "name": "Челябинская область",
+      "oktmo": "75000000",
+      "federalTreasuryDistrict": "geo-ru-fo-6",
+      "administrativeParent": "geo-ru",
+      "geometry": "Челябинская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-87",
+      "name": "Ханты-Мансийский автономный округ - Югра",
+      "oktmo": "71800000",
+      "federalTreasuryDistrict": "geo-ru-fo-6",
+      "administrativeParent": "geo-ru-region-67",
+      "geometry": "Ханты-Мансийский автономный округ - Югра",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-90",
+      "name": "Ямало-Ненецкий автономный округ",
+      "oktmo": "71900000",
+      "federalTreasuryDistrict": "geo-ru-fo-6",
+      "administrativeParent": "geo-ru-region-67",
+      "geometry": "Ямало-Ненецкий автономный округ",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-12",
+      "name": "Республика Тыва",
+      "oktmo": "93000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Тыва",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-17",
+      "name": "Алтайский край",
+      "oktmo": "01000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Алтайский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-19",
+      "name": "Красноярский край",
+      "oktmo": "04000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Красноярский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-34",
+      "name": "Иркутская область",
+      "oktmo": "25000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Иркутская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-39",
+      "name": "Кемеровская область - Кузбасс",
+      "oktmo": "32000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Кемеровская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-51",
+      "name": "Новосибирская область",
+      "oktmo": "50000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Новосибирская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-52",
+      "name": "Омская область",
+      "oktmo": "52000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Омская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-65",
+      "name": "Томская область",
+      "oktmo": "69000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Томская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-77",
+      "name": "Республика Алтай",
+      "oktmo": "84000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Алтай",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-80",
+      "name": "Республика Хакасия",
+      "oktmo": "95000000",
+      "federalTreasuryDistrict": "geo-ru-fo-7",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Хакасия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-02",
+      "name": "Республика Бурятия",
+      "oktmo": "81000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Бурятия",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-16",
+      "name": "Республика Саха (Якутия)",
+      "oktmo": "98000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Республика Саха (Якутия)",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-20",
+      "name": "Приморский край",
+      "oktmo": "05000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Приморский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-22",
+      "name": "Хабаровский край",
+      "oktmo": "08000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Хабаровский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-23",
+      "name": "Амурская область",
+      "oktmo": "10000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Амурская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-38",
+      "name": "Камчатский край",
+      "oktmo": "30000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Камчатский край",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-47",
+      "name": "Магаданская область",
+      "oktmo": "44000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Магаданская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-61",
+      "name": "Сахалинская область",
+      "oktmo": "64000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Сахалинская область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-78",
+      "name": "Еврейская автономная область",
+      "oktmo": "99000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Еврейская автономная область",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-88",
+      "name": "Чукотский автономный округ",
+      "oktmo": "77000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Чукотский автономный округ",
+      "status": "matched"
+    },
+    {
+      "code": "geo-ru-region-91",
+      "name": "Забайкальский край",
+      "oktmo": "76000000",
+      "federalTreasuryDistrict": "geo-ru-fo-8",
+      "administrativeParent": "geo-ru",
+      "geometry": "Забайкальский край",
+      "status": "matched"
+    }
+  ],
+  "countries": [
+    {
+      "code": "geo-oksm-004",
+      "oksm": "004",
+      "alpha2": "AF",
+      "alpha3": "AFG",
+      "status": "Действует",
+      "geometry": "AFG"
+    },
+    {
+      "code": "geo-oksm-008",
+      "oksm": "008",
+      "alpha2": "AL",
+      "alpha3": "ALB",
+      "status": "Действует",
+      "geometry": "ALB"
+    },
+    {
+      "code": "geo-oksm-010",
+      "oksm": "010",
+      "alpha2": "AQ",
+      "alpha3": "ATA",
+      "status": "Действует",
+      "geometry": "ATA"
+    },
+    {
+      "code": "geo-oksm-012",
+      "oksm": "012",
+      "alpha2": "DZ",
+      "alpha3": "DZA",
+      "status": "Действует",
+      "geometry": "DZA"
+    },
+    {
+      "code": "geo-oksm-016",
+      "oksm": "016",
+      "alpha2": "AS",
+      "alpha3": "ASM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-020",
+      "oksm": "020",
+      "alpha2": "AD",
+      "alpha3": "AND",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-024",
+      "oksm": "024",
+      "alpha2": "AO",
+      "alpha3": "AGO",
+      "status": "Действует",
+      "geometry": "AGO"
+    },
+    {
+      "code": "geo-oksm-028",
+      "oksm": "028",
+      "alpha2": "AG",
+      "alpha3": "ATG",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-031",
+      "oksm": "031",
+      "alpha2": "AZ",
+      "alpha3": "AZE",
+      "status": "Действует",
+      "geometry": "AZE"
+    },
+    {
+      "code": "geo-oksm-032",
+      "oksm": "032",
+      "alpha2": "AR",
+      "alpha3": "ARG",
+      "status": "Действует",
+      "geometry": "ARG"
+    },
+    {
+      "code": "geo-oksm-036",
+      "oksm": "036",
+      "alpha2": "AU",
+      "alpha3": "AUS",
+      "status": "Действует",
+      "geometry": "AUS"
+    },
+    {
+      "code": "geo-oksm-040",
+      "oksm": "040",
+      "alpha2": "AT",
+      "alpha3": "AUT",
+      "status": "Действует",
+      "geometry": "AUT"
+    },
+    {
+      "code": "geo-oksm-044",
+      "oksm": "044",
+      "alpha2": "BS",
+      "alpha3": "BHS",
+      "status": "Действует",
+      "geometry": "BHS"
+    },
+    {
+      "code": "geo-oksm-048",
+      "oksm": "048",
+      "alpha2": "BH",
+      "alpha3": "BHR",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-050",
+      "oksm": "050",
+      "alpha2": "BD",
+      "alpha3": "BGD",
+      "status": "Действует",
+      "geometry": "BGD"
+    },
+    {
+      "code": "geo-oksm-051",
+      "oksm": "051",
+      "alpha2": "AM",
+      "alpha3": "ARM",
+      "status": "Действует",
+      "geometry": "ARM"
+    },
+    {
+      "code": "geo-oksm-052",
+      "oksm": "052",
+      "alpha2": "BB",
+      "alpha3": "BRB",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-056",
+      "oksm": "056",
+      "alpha2": "BE",
+      "alpha3": "BEL",
+      "status": "Действует",
+      "geometry": "BEL"
+    },
+    {
+      "code": "geo-oksm-060",
+      "oksm": "060",
+      "alpha2": "BM",
+      "alpha3": "BMU",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-064",
+      "oksm": "064",
+      "alpha2": "BT",
+      "alpha3": "BTN",
+      "status": "Действует",
+      "geometry": "BTN"
+    },
+    {
+      "code": "geo-oksm-068",
+      "oksm": "068",
+      "alpha2": "BO",
+      "alpha3": "BOL",
+      "status": "Действует",
+      "geometry": "BOL"
+    },
+    {
+      "code": "geo-oksm-070",
+      "oksm": "070",
+      "alpha2": "BA",
+      "alpha3": "BIH",
+      "status": "Действует",
+      "geometry": "BIH"
+    },
+    {
+      "code": "geo-oksm-072",
+      "oksm": "072",
+      "alpha2": "BW",
+      "alpha3": "BWA",
+      "status": "Действует",
+      "geometry": "BWA"
+    },
+    {
+      "code": "geo-oksm-074",
+      "oksm": "074",
+      "alpha2": "BV",
+      "alpha3": "BVT",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-076",
+      "oksm": "076",
+      "alpha2": "BR",
+      "alpha3": "BRA",
+      "status": "Действует",
+      "geometry": "BRA"
+    },
+    {
+      "code": "geo-oksm-084",
+      "oksm": "084",
+      "alpha2": "BZ",
+      "alpha3": "BLZ",
+      "status": "Действует",
+      "geometry": "BLZ"
+    },
+    {
+      "code": "geo-oksm-086",
+      "oksm": "086",
+      "alpha2": "IO",
+      "alpha3": "IOT",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-090",
+      "oksm": "090",
+      "alpha2": "SB",
+      "alpha3": "SLB",
+      "status": "Действует",
+      "geometry": "SLB"
+    },
+    {
+      "code": "geo-oksm-092",
+      "oksm": "092",
+      "alpha2": "VG",
+      "alpha3": "VGB",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-096",
+      "oksm": "096",
+      "alpha2": "BN",
+      "alpha3": "BRN",
+      "status": "Действует",
+      "geometry": "BRN"
+    },
+    {
+      "code": "geo-oksm-100",
+      "oksm": "100",
+      "alpha2": "BG",
+      "alpha3": "BGR",
+      "status": "Действует",
+      "geometry": "BGR"
+    },
+    {
+      "code": "geo-oksm-104",
+      "oksm": "104",
+      "alpha2": "MM",
+      "alpha3": "MMR",
+      "status": "Действует",
+      "geometry": "MMR"
+    },
+    {
+      "code": "geo-oksm-108",
+      "oksm": "108",
+      "alpha2": "BI",
+      "alpha3": "BDI",
+      "status": "Действует",
+      "geometry": "BDI"
+    },
+    {
+      "code": "geo-oksm-112",
+      "oksm": "112",
+      "alpha2": "BY",
+      "alpha3": "BLR",
+      "status": "Действует",
+      "geometry": "BLR"
+    },
+    {
+      "code": "geo-oksm-116",
+      "oksm": "116",
+      "alpha2": "KH",
+      "alpha3": "KHM",
+      "status": "Действует",
+      "geometry": "KHM"
+    },
+    {
+      "code": "geo-oksm-120",
+      "oksm": "120",
+      "alpha2": "CM",
+      "alpha3": "CMR",
+      "status": "Действует",
+      "geometry": "CMR"
+    },
+    {
+      "code": "geo-oksm-124",
+      "oksm": "124",
+      "alpha2": "CA",
+      "alpha3": "CAN",
+      "status": "Действует",
+      "geometry": "CAN"
+    },
+    {
+      "code": "geo-oksm-132",
+      "oksm": "132",
+      "alpha2": "CV",
+      "alpha3": "CPV",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-136",
+      "oksm": "136",
+      "alpha2": "KY",
+      "alpha3": "CYM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-140",
+      "oksm": "140",
+      "alpha2": "CF",
+      "alpha3": "CAF",
+      "status": "Действует",
+      "geometry": "CAF"
+    },
+    {
+      "code": "geo-oksm-144",
+      "oksm": "144",
+      "alpha2": "LK",
+      "alpha3": "LKA",
+      "status": "Действует",
+      "geometry": "LKA"
+    },
+    {
+      "code": "geo-oksm-148",
+      "oksm": "148",
+      "alpha2": "TD",
+      "alpha3": "TCD",
+      "status": "Действует",
+      "geometry": "TCD"
+    },
+    {
+      "code": "geo-oksm-152",
+      "oksm": "152",
+      "alpha2": "CL",
+      "alpha3": "CHL",
+      "status": "Действует",
+      "geometry": "CHL"
+    },
+    {
+      "code": "geo-oksm-156",
+      "oksm": "156",
+      "alpha2": "CN",
+      "alpha3": "CHN",
+      "status": "Действует",
+      "geometry": "CHN"
+    },
+    {
+      "code": "geo-oksm-158",
+      "oksm": "158",
+      "alpha2": "TW",
+      "alpha3": "TWN",
+      "status": "Действует",
+      "geometry": "TWN"
+    },
+    {
+      "code": "geo-oksm-162",
+      "oksm": "162",
+      "alpha2": "CX",
+      "alpha3": "CXR",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-166",
+      "oksm": "166",
+      "alpha2": "CC",
+      "alpha3": "CCK",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-170",
+      "oksm": "170",
+      "alpha2": "CO",
+      "alpha3": "COL",
+      "status": "Действует",
+      "geometry": "COL"
+    },
+    {
+      "code": "geo-oksm-174",
+      "oksm": "174",
+      "alpha2": "KM",
+      "alpha3": "COM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-175",
+      "oksm": "175",
+      "alpha2": "YT",
+      "alpha3": "MYT",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-178",
+      "oksm": "178",
+      "alpha2": "CG",
+      "alpha3": "COG",
+      "status": "Действует",
+      "geometry": "COG"
+    },
+    {
+      "code": "geo-oksm-180",
+      "oksm": "180",
+      "alpha2": "CD",
+      "alpha3": "COD",
+      "status": "Действует",
+      "geometry": "COD"
+    },
+    {
+      "code": "geo-oksm-184",
+      "oksm": "184",
+      "alpha2": "CK",
+      "alpha3": "COK",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-188",
+      "oksm": "188",
+      "alpha2": "CR",
+      "alpha3": "CRI",
+      "status": "Действует",
+      "geometry": "CRI"
+    },
+    {
+      "code": "geo-oksm-191",
+      "oksm": "191",
+      "alpha2": "HR",
+      "alpha3": "HRV",
+      "status": "Действует",
+      "geometry": "HRV"
+    },
+    {
+      "code": "geo-oksm-192",
+      "oksm": "192",
+      "alpha2": "CU",
+      "alpha3": "CUB",
+      "status": "Действует",
+      "geometry": "CUB"
+    },
+    {
+      "code": "geo-oksm-196",
+      "oksm": "196",
+      "alpha2": "CY",
+      "alpha3": "CYP",
+      "status": "Действует",
+      "geometry": "CYP"
+    },
+    {
+      "code": "geo-oksm-203",
+      "oksm": "203",
+      "alpha2": "CZ",
+      "alpha3": "CZE",
+      "status": "Действует",
+      "geometry": "CZE"
+    },
+    {
+      "code": "geo-oksm-204",
+      "oksm": "204",
+      "alpha2": "BJ",
+      "alpha3": "BEN",
+      "status": "Действует",
+      "geometry": "BEN"
+    },
+    {
+      "code": "geo-oksm-208",
+      "oksm": "208",
+      "alpha2": "DK",
+      "alpha3": "DNK",
+      "status": "Действует",
+      "geometry": "DNK"
+    },
+    {
+      "code": "geo-oksm-212",
+      "oksm": "212",
+      "alpha2": "DM",
+      "alpha3": "DMA",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-214",
+      "oksm": "214",
+      "alpha2": "DO",
+      "alpha3": "DOM",
+      "status": "Действует",
+      "geometry": "DOM"
+    },
+    {
+      "code": "geo-oksm-218",
+      "oksm": "218",
+      "alpha2": "EC",
+      "alpha3": "ECU",
+      "status": "Действует",
+      "geometry": "ECU"
+    },
+    {
+      "code": "geo-oksm-222",
+      "oksm": "222",
+      "alpha2": "SV",
+      "alpha3": "SLV",
+      "status": "Действует",
+      "geometry": "SLV"
+    },
+    {
+      "code": "geo-oksm-226",
+      "oksm": "226",
+      "alpha2": "GQ",
+      "alpha3": "GNQ",
+      "status": "Действует",
+      "geometry": "GNQ"
+    },
+    {
+      "code": "geo-oksm-231",
+      "oksm": "231",
+      "alpha2": "ET",
+      "alpha3": "ETH",
+      "status": "Действует",
+      "geometry": "ETH"
+    },
+    {
+      "code": "geo-oksm-232",
+      "oksm": "232",
+      "alpha2": "ER",
+      "alpha3": "ERI",
+      "status": "Действует",
+      "geometry": "ERI"
+    },
+    {
+      "code": "geo-oksm-233",
+      "oksm": "233",
+      "alpha2": "EE",
+      "alpha3": "EST",
+      "status": "Действует",
+      "geometry": "EST"
+    },
+    {
+      "code": "geo-oksm-234",
+      "oksm": "234",
+      "alpha2": "FO",
+      "alpha3": "FRO",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-238",
+      "oksm": "238",
+      "alpha2": "FK",
+      "alpha3": "FLK",
+      "status": "Действует",
+      "geometry": "FLK"
+    },
+    {
+      "code": "geo-oksm-239",
+      "oksm": "239",
+      "alpha2": "GS",
+      "alpha3": "SGS",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-242",
+      "oksm": "242",
+      "alpha2": "FJ",
+      "alpha3": "FJI",
+      "status": "Действует",
+      "geometry": "FJI"
+    },
+    {
+      "code": "geo-oksm-246",
+      "oksm": "246",
+      "alpha2": "FI",
+      "alpha3": "FIN",
+      "status": "Действует",
+      "geometry": "FIN"
+    },
+    {
+      "code": "geo-oksm-248",
+      "oksm": "248",
+      "alpha2": "AX",
+      "alpha3": "ALA",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-250",
+      "oksm": "250",
+      "alpha2": "FR",
+      "alpha3": "FRA",
+      "status": "Действует",
+      "geometry": "FRA"
+    },
+    {
+      "code": "geo-oksm-254",
+      "oksm": "254",
+      "alpha2": "GF",
+      "alpha3": "GUF",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-258",
+      "oksm": "258",
+      "alpha2": "PF",
+      "alpha3": "PYF",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-260",
+      "oksm": "260",
+      "alpha2": "TF",
+      "alpha3": "ATF",
+      "status": "Действует",
+      "geometry": "ATF"
+    },
+    {
+      "code": "geo-oksm-262",
+      "oksm": "262",
+      "alpha2": "DJ",
+      "alpha3": "DJI",
+      "status": "Действует",
+      "geometry": "DJI"
+    },
+    {
+      "code": "geo-oksm-266",
+      "oksm": "266",
+      "alpha2": "GA",
+      "alpha3": "GAB",
+      "status": "Действует",
+      "geometry": "GAB"
+    },
+    {
+      "code": "geo-oksm-268",
+      "oksm": "268",
+      "alpha2": "GE",
+      "alpha3": "GEO",
+      "status": "Действует",
+      "geometry": "GEO"
+    },
+    {
+      "code": "geo-oksm-270",
+      "oksm": "270",
+      "alpha2": "GM",
+      "alpha3": "GMB",
+      "status": "Действует",
+      "geometry": "GMB"
+    },
+    {
+      "code": "geo-oksm-275",
+      "oksm": "275",
+      "alpha2": "PS",
+      "alpha3": "PSE",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-276",
+      "oksm": "276",
+      "alpha2": "DE",
+      "alpha3": "DEU",
+      "status": "Действует",
+      "geometry": "DEU"
+    },
+    {
+      "code": "geo-oksm-288",
+      "oksm": "288",
+      "alpha2": "GH",
+      "alpha3": "GHA",
+      "status": "Действует",
+      "geometry": "GHA"
+    },
+    {
+      "code": "geo-oksm-292",
+      "oksm": "292",
+      "alpha2": "GI",
+      "alpha3": "GIB",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-296",
+      "oksm": "296",
+      "alpha2": "KI",
+      "alpha3": "KIR",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-300",
+      "oksm": "300",
+      "alpha2": "GR",
+      "alpha3": "GRC",
+      "status": "Действует",
+      "geometry": "GRC"
+    },
+    {
+      "code": "geo-oksm-304",
+      "oksm": "304",
+      "alpha2": "GL",
+      "alpha3": "GRL",
+      "status": "Действует",
+      "geometry": "GRL"
+    },
+    {
+      "code": "geo-oksm-308",
+      "oksm": "308",
+      "alpha2": "GD",
+      "alpha3": "GRD",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-312",
+      "oksm": "312",
+      "alpha2": "GP",
+      "alpha3": "GLP",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-316",
+      "oksm": "316",
+      "alpha2": "GU",
+      "alpha3": "GUM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-320",
+      "oksm": "320",
+      "alpha2": "GT",
+      "alpha3": "GTM",
+      "status": "Действует",
+      "geometry": "GTM"
+    },
+    {
+      "code": "geo-oksm-324",
+      "oksm": "324",
+      "alpha2": "GN",
+      "alpha3": "GIN",
+      "status": "Действует",
+      "geometry": "GIN"
+    },
+    {
+      "code": "geo-oksm-328",
+      "oksm": "328",
+      "alpha2": "GY",
+      "alpha3": "GUY",
+      "status": "Действует",
+      "geometry": "GUY"
+    },
+    {
+      "code": "geo-oksm-332",
+      "oksm": "332",
+      "alpha2": "HT",
+      "alpha3": "HTI",
+      "status": "Действует",
+      "geometry": "HTI"
+    },
+    {
+      "code": "geo-oksm-334",
+      "oksm": "334",
+      "alpha2": "HM",
+      "alpha3": "HMD",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-336",
+      "oksm": "336",
+      "alpha2": "VA",
+      "alpha3": "VAT",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-340",
+      "oksm": "340",
+      "alpha2": "HN",
+      "alpha3": "HND",
+      "status": "Действует",
+      "geometry": "HND"
+    },
+    {
+      "code": "geo-oksm-344",
+      "oksm": "344",
+      "alpha2": "HK",
+      "alpha3": "HKG",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-348",
+      "oksm": "348",
+      "alpha2": "HU",
+      "alpha3": "HUN",
+      "status": "Действует",
+      "geometry": "HUN"
+    },
+    {
+      "code": "geo-oksm-352",
+      "oksm": "352",
+      "alpha2": "IS",
+      "alpha3": "ISL",
+      "status": "Действует",
+      "geometry": "ISL"
+    },
+    {
+      "code": "geo-oksm-356",
+      "oksm": "356",
+      "alpha2": "IN",
+      "alpha3": "IND",
+      "status": "Действует",
+      "geometry": "IND"
+    },
+    {
+      "code": "geo-oksm-360",
+      "oksm": "360",
+      "alpha2": "ID",
+      "alpha3": "IDN",
+      "status": "Действует",
+      "geometry": "IDN"
+    },
+    {
+      "code": "geo-oksm-364",
+      "oksm": "364",
+      "alpha2": "IR",
+      "alpha3": "IRN",
+      "status": "Действует",
+      "geometry": "IRN"
+    },
+    {
+      "code": "geo-oksm-368",
+      "oksm": "368",
+      "alpha2": "IQ",
+      "alpha3": "IRQ",
+      "status": "Действует",
+      "geometry": "IRQ"
+    },
+    {
+      "code": "geo-oksm-372",
+      "oksm": "372",
+      "alpha2": "IE",
+      "alpha3": "IRL",
+      "status": "Действует",
+      "geometry": "IRL"
+    },
+    {
+      "code": "geo-oksm-376",
+      "oksm": "376",
+      "alpha2": "IL",
+      "alpha3": "ISR",
+      "status": "Действует",
+      "geometry": "ISR"
+    },
+    {
+      "code": "geo-oksm-380",
+      "oksm": "380",
+      "alpha2": "IT",
+      "alpha3": "ITA",
+      "status": "Действует",
+      "geometry": "ITA"
+    },
+    {
+      "code": "geo-oksm-384",
+      "oksm": "384",
+      "alpha2": "CI",
+      "alpha3": "CIV",
+      "status": "Действует",
+      "geometry": "CIV"
+    },
+    {
+      "code": "geo-oksm-388",
+      "oksm": "388",
+      "alpha2": "JM",
+      "alpha3": "JAM",
+      "status": "Действует",
+      "geometry": "JAM"
+    },
+    {
+      "code": "geo-oksm-392",
+      "oksm": "392",
+      "alpha2": "JP",
+      "alpha3": "JPN",
+      "status": "Действует",
+      "geometry": "JPN"
+    },
+    {
+      "code": "geo-oksm-398",
+      "oksm": "398",
+      "alpha2": "KZ",
+      "alpha3": "KAZ",
+      "status": "Действует",
+      "geometry": "KAZ"
+    },
+    {
+      "code": "geo-oksm-400",
+      "oksm": "400",
+      "alpha2": "JO",
+      "alpha3": "JOR",
+      "status": "Действует",
+      "geometry": "JOR"
+    },
+    {
+      "code": "geo-oksm-404",
+      "oksm": "404",
+      "alpha2": "KE",
+      "alpha3": "KEN",
+      "status": "Действует",
+      "geometry": "KEN"
+    },
+    {
+      "code": "geo-oksm-408",
+      "oksm": "408",
+      "alpha2": "KP",
+      "alpha3": "PRK",
+      "status": "Действует",
+      "geometry": "PRK"
+    },
+    {
+      "code": "geo-oksm-410",
+      "oksm": "410",
+      "alpha2": "KR",
+      "alpha3": "KOR",
+      "status": "Действует",
+      "geometry": "KOR"
+    },
+    {
+      "code": "geo-oksm-414",
+      "oksm": "414",
+      "alpha2": "KW",
+      "alpha3": "KWT",
+      "status": "Действует",
+      "geometry": "KWT"
+    },
+    {
+      "code": "geo-oksm-417",
+      "oksm": "417",
+      "alpha2": "KG",
+      "alpha3": "KGZ",
+      "status": "Действует",
+      "geometry": "KGZ"
+    },
+    {
+      "code": "geo-oksm-418",
+      "oksm": "418",
+      "alpha2": "LA",
+      "alpha3": "LAO",
+      "status": "Действует",
+      "geometry": "LAO"
+    },
+    {
+      "code": "geo-oksm-422",
+      "oksm": "422",
+      "alpha2": "LB",
+      "alpha3": "LBN",
+      "status": "Действует",
+      "geometry": "LBN"
+    },
+    {
+      "code": "geo-oksm-426",
+      "oksm": "426",
+      "alpha2": "LS",
+      "alpha3": "LSO",
+      "status": "Действует",
+      "geometry": "LSO"
+    },
+    {
+      "code": "geo-oksm-428",
+      "oksm": "428",
+      "alpha2": "LV",
+      "alpha3": "LVA",
+      "status": "Действует",
+      "geometry": "LVA"
+    },
+    {
+      "code": "geo-oksm-430",
+      "oksm": "430",
+      "alpha2": "LR",
+      "alpha3": "LBR",
+      "status": "Действует",
+      "geometry": "LBR"
+    },
+    {
+      "code": "geo-oksm-434",
+      "oksm": "434",
+      "alpha2": "LY",
+      "alpha3": "LBY",
+      "status": "Действует",
+      "geometry": "LBY"
+    },
+    {
+      "code": "geo-oksm-438",
+      "oksm": "438",
+      "alpha2": "LI",
+      "alpha3": "LIE",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-440",
+      "oksm": "440",
+      "alpha2": "LT",
+      "alpha3": "LTU",
+      "status": "Действует",
+      "geometry": "LTU"
+    },
+    {
+      "code": "geo-oksm-442",
+      "oksm": "442",
+      "alpha2": "LU",
+      "alpha3": "LUX",
+      "status": "Действует",
+      "geometry": "LUX"
+    },
+    {
+      "code": "geo-oksm-446",
+      "oksm": "446",
+      "alpha2": "MO",
+      "alpha3": "MAC",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-450",
+      "oksm": "450",
+      "alpha2": "MG",
+      "alpha3": "MDG",
+      "status": "Действует",
+      "geometry": "MDG"
+    },
+    {
+      "code": "geo-oksm-454",
+      "oksm": "454",
+      "alpha2": "MW",
+      "alpha3": "MWI",
+      "status": "Действует",
+      "geometry": "MWI"
+    },
+    {
+      "code": "geo-oksm-458",
+      "oksm": "458",
+      "alpha2": "MY",
+      "alpha3": "MYS",
+      "status": "Действует",
+      "geometry": "MYS"
+    },
+    {
+      "code": "geo-oksm-462",
+      "oksm": "462",
+      "alpha2": "MV",
+      "alpha3": "MDV",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-466",
+      "oksm": "466",
+      "alpha2": "ML",
+      "alpha3": "MLI",
+      "status": "Действует",
+      "geometry": "MLI"
+    },
+    {
+      "code": "geo-oksm-470",
+      "oksm": "470",
+      "alpha2": "MT",
+      "alpha3": "MLT",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-474",
+      "oksm": "474",
+      "alpha2": "MQ",
+      "alpha3": "MTQ",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-478",
+      "oksm": "478",
+      "alpha2": "MR",
+      "alpha3": "MRT",
+      "status": "Действует",
+      "geometry": "MRT"
+    },
+    {
+      "code": "geo-oksm-480",
+      "oksm": "480",
+      "alpha2": "MU",
+      "alpha3": "MUS",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-484",
+      "oksm": "484",
+      "alpha2": "MX",
+      "alpha3": "MEX",
+      "status": "Действует",
+      "geometry": "MEX"
+    },
+    {
+      "code": "geo-oksm-492",
+      "oksm": "492",
+      "alpha2": "MC",
+      "alpha3": "MCO",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-496",
+      "oksm": "496",
+      "alpha2": "MN",
+      "alpha3": "MNG",
+      "status": "Действует",
+      "geometry": "MNG"
+    },
+    {
+      "code": "geo-oksm-498",
+      "oksm": "498",
+      "alpha2": "MD",
+      "alpha3": "MDA",
+      "status": "Действует",
+      "geometry": "MDA"
+    },
+    {
+      "code": "geo-oksm-499",
+      "oksm": "499",
+      "alpha2": "ME",
+      "alpha3": "MNE",
+      "status": "Действует",
+      "geometry": "MNE"
+    },
+    {
+      "code": "geo-oksm-500",
+      "oksm": "500",
+      "alpha2": "MS",
+      "alpha3": "MSR",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-504",
+      "oksm": "504",
+      "alpha2": "MA",
+      "alpha3": "MAR",
+      "status": "Действует",
+      "geometry": "MAR"
+    },
+    {
+      "code": "geo-oksm-508",
+      "oksm": "508",
+      "alpha2": "MZ",
+      "alpha3": "MOZ",
+      "status": "Действует",
+      "geometry": "MOZ"
+    },
+    {
+      "code": "geo-oksm-512",
+      "oksm": "512",
+      "alpha2": "OM",
+      "alpha3": "OMN",
+      "status": "Действует",
+      "geometry": "OMN"
+    },
+    {
+      "code": "geo-oksm-516",
+      "oksm": "516",
+      "alpha2": "NA",
+      "alpha3": "NAM",
+      "status": "Действует",
+      "geometry": "NAM"
+    },
+    {
+      "code": "geo-oksm-520",
+      "oksm": "520",
+      "alpha2": "NR",
+      "alpha3": "NRU",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-524",
+      "oksm": "524",
+      "alpha2": "NP",
+      "alpha3": "NPL",
+      "status": "Действует",
+      "geometry": "NPL"
+    },
+    {
+      "code": "geo-oksm-528",
+      "oksm": "528",
+      "alpha2": "NL",
+      "alpha3": "NLD",
+      "status": "Действует",
+      "geometry": "NLD"
+    },
+    {
+      "code": "geo-oksm-531",
+      "oksm": "531",
+      "alpha2": "CW",
+      "alpha3": "CUW",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-533",
+      "oksm": "533",
+      "alpha2": "AW",
+      "alpha3": "ABW",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-534",
+      "oksm": "534",
+      "alpha2": "SX",
+      "alpha3": "SXM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-535",
+      "oksm": "535",
+      "alpha2": "BQ",
+      "alpha3": "BES",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-540",
+      "oksm": "540",
+      "alpha2": "NC",
+      "alpha3": "NCL",
+      "status": "Действует",
+      "geometry": "NCL"
+    },
+    {
+      "code": "geo-oksm-548",
+      "oksm": "548",
+      "alpha2": "VU",
+      "alpha3": "VUT",
+      "status": "Действует",
+      "geometry": "VUT"
+    },
+    {
+      "code": "geo-oksm-554",
+      "oksm": "554",
+      "alpha2": "NZ",
+      "alpha3": "NZL",
+      "status": "Действует",
+      "geometry": "NZL"
+    },
+    {
+      "code": "geo-oksm-558",
+      "oksm": "558",
+      "alpha2": "NI",
+      "alpha3": "NIC",
+      "status": "Действует",
+      "geometry": "NIC"
+    },
+    {
+      "code": "geo-oksm-562",
+      "oksm": "562",
+      "alpha2": "NE",
+      "alpha3": "NER",
+      "status": "Действует",
+      "geometry": "NER"
+    },
+    {
+      "code": "geo-oksm-566",
+      "oksm": "566",
+      "alpha2": "NG",
+      "alpha3": "NGA",
+      "status": "Действует",
+      "geometry": "NGA"
+    },
+    {
+      "code": "geo-oksm-570",
+      "oksm": "570",
+      "alpha2": "NU",
+      "alpha3": "NIU",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-574",
+      "oksm": "574",
+      "alpha2": "NF",
+      "alpha3": "NFK",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-578",
+      "oksm": "578",
+      "alpha2": "NO",
+      "alpha3": "NOR",
+      "status": "Действует",
+      "geometry": "NOR"
+    },
+    {
+      "code": "geo-oksm-580",
+      "oksm": "580",
+      "alpha2": "MP",
+      "alpha3": "MNP",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-581",
+      "oksm": "581",
+      "alpha2": "UM",
+      "alpha3": "UMI",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-583",
+      "oksm": "583",
+      "alpha2": "FM",
+      "alpha3": "FSM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-584",
+      "oksm": "584",
+      "alpha2": "MH",
+      "alpha3": "MHL",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-585",
+      "oksm": "585",
+      "alpha2": "PW",
+      "alpha3": "PLW",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-586",
+      "oksm": "586",
+      "alpha2": "PK",
+      "alpha3": "PAK",
+      "status": "Действует",
+      "geometry": "PAK"
+    },
+    {
+      "code": "geo-oksm-591",
+      "oksm": "591",
+      "alpha2": "PA",
+      "alpha3": "PAN",
+      "status": "Действует",
+      "geometry": "PAN"
+    },
+    {
+      "code": "geo-oksm-598",
+      "oksm": "598",
+      "alpha2": "PG",
+      "alpha3": "PNG",
+      "status": "Действует",
+      "geometry": "PNG"
+    },
+    {
+      "code": "geo-oksm-600",
+      "oksm": "600",
+      "alpha2": "PY",
+      "alpha3": "PRY",
+      "status": "Действует",
+      "geometry": "PRY"
+    },
+    {
+      "code": "geo-oksm-604",
+      "oksm": "604",
+      "alpha2": "PE",
+      "alpha3": "PER",
+      "status": "Действует",
+      "geometry": "PER"
+    },
+    {
+      "code": "geo-oksm-608",
+      "oksm": "608",
+      "alpha2": "PH",
+      "alpha3": "PHL",
+      "status": "Действует",
+      "geometry": "PHL"
+    },
+    {
+      "code": "geo-oksm-612",
+      "oksm": "612",
+      "alpha2": "PN",
+      "alpha3": "PCN",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-616",
+      "oksm": "616",
+      "alpha2": "PL",
+      "alpha3": "POL",
+      "status": "Действует",
+      "geometry": "POL"
+    },
+    {
+      "code": "geo-oksm-620",
+      "oksm": "620",
+      "alpha2": "PT",
+      "alpha3": "PRT",
+      "status": "Действует",
+      "geometry": "PRT"
+    },
+    {
+      "code": "geo-oksm-624",
+      "oksm": "624",
+      "alpha2": "GW",
+      "alpha3": "GNB",
+      "status": "Действует",
+      "geometry": "GNB"
+    },
+    {
+      "code": "geo-oksm-626",
+      "oksm": "626",
+      "alpha2": "TL",
+      "alpha3": "TLS",
+      "status": "Действует",
+      "geometry": "TLS"
+    },
+    {
+      "code": "geo-oksm-630",
+      "oksm": "630",
+      "alpha2": "PR",
+      "alpha3": "PRI",
+      "status": "Действует",
+      "geometry": "PRI"
+    },
+    {
+      "code": "geo-oksm-634",
+      "oksm": "634",
+      "alpha2": "QA",
+      "alpha3": "QAT",
+      "status": "Действует",
+      "geometry": "QAT"
+    },
+    {
+      "code": "geo-oksm-638",
+      "oksm": "638",
+      "alpha2": "RE",
+      "alpha3": "REU",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-642",
+      "oksm": "642",
+      "alpha2": "RO",
+      "alpha3": "ROU",
+      "status": "Действует",
+      "geometry": "ROU"
+    },
+    {
+      "code": "geo-ru",
+      "oksm": "643",
+      "alpha2": "RU",
+      "alpha3": "RUS",
+      "status": "Действует",
+      "geometry": "RUS"
+    },
+    {
+      "code": "geo-oksm-646",
+      "oksm": "646",
+      "alpha2": "RW",
+      "alpha3": "RWA",
+      "status": "Действует",
+      "geometry": "RWA"
+    },
+    {
+      "code": "geo-oksm-652",
+      "oksm": "652",
+      "alpha2": "BL",
+      "alpha3": "BLM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-654",
+      "oksm": "654",
+      "alpha2": "SH",
+      "alpha3": "SHN",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-659",
+      "oksm": "659",
+      "alpha2": "KN",
+      "alpha3": "KNA",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-660",
+      "oksm": "660",
+      "alpha2": "AI",
+      "alpha3": "AIA",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-662",
+      "oksm": "662",
+      "alpha2": "LC",
+      "alpha3": "LCA",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-663",
+      "oksm": "663",
+      "alpha2": "MF",
+      "alpha3": "MAF",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-666",
+      "oksm": "666",
+      "alpha2": "PM",
+      "alpha3": "SPM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-670",
+      "oksm": "670",
+      "alpha2": "VC",
+      "alpha3": "VCT",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-674",
+      "oksm": "674",
+      "alpha2": "SM",
+      "alpha3": "SMR",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-678",
+      "oksm": "678",
+      "alpha2": "ST",
+      "alpha3": "STP",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-682",
+      "oksm": "682",
+      "alpha2": "SA",
+      "alpha3": "SAU",
+      "status": "Действует",
+      "geometry": "SAU"
+    },
+    {
+      "code": "geo-oksm-686",
+      "oksm": "686",
+      "alpha2": "SN",
+      "alpha3": "SEN",
+      "status": "Действует",
+      "geometry": "SEN"
+    },
+    {
+      "code": "geo-oksm-688",
+      "oksm": "688",
+      "alpha2": "RS",
+      "alpha3": "SRB",
+      "status": "Действует",
+      "geometry": "SRB"
+    },
+    {
+      "code": "geo-oksm-690",
+      "oksm": "690",
+      "alpha2": "SC",
+      "alpha3": "SYC",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-694",
+      "oksm": "694",
+      "alpha2": "SL",
+      "alpha3": "SLE",
+      "status": "Действует",
+      "geometry": "SLE"
+    },
+    {
+      "code": "geo-oksm-702",
+      "oksm": "702",
+      "alpha2": "SG",
+      "alpha3": "SGP",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-703",
+      "oksm": "703",
+      "alpha2": "SK",
+      "alpha3": "SVK",
+      "status": "Действует",
+      "geometry": "SVK"
+    },
+    {
+      "code": "geo-oksm-704",
+      "oksm": "704",
+      "alpha2": "VN",
+      "alpha3": "VNM",
+      "status": "Действует",
+      "geometry": "VNM"
+    },
+    {
+      "code": "geo-oksm-705",
+      "oksm": "705",
+      "alpha2": "SI",
+      "alpha3": "SVN",
+      "status": "Действует",
+      "geometry": "SVN"
+    },
+    {
+      "code": "geo-oksm-706",
+      "oksm": "706",
+      "alpha2": "SO",
+      "alpha3": "SOM",
+      "status": "Действует",
+      "geometry": "SOM"
+    },
+    {
+      "code": "geo-oksm-710",
+      "oksm": "710",
+      "alpha2": "ZA",
+      "alpha3": "ZAF",
+      "status": "Действует",
+      "geometry": "ZAF"
+    },
+    {
+      "code": "geo-oksm-716",
+      "oksm": "716",
+      "alpha2": "ZW",
+      "alpha3": "ZWE",
+      "status": "Действует",
+      "geometry": "ZWE"
+    },
+    {
+      "code": "geo-oksm-724",
+      "oksm": "724",
+      "alpha2": "ES",
+      "alpha3": "ESP",
+      "status": "Действует",
+      "geometry": "ESP"
+    },
+    {
+      "code": "geo-oksm-728",
+      "oksm": "728",
+      "alpha2": "SS",
+      "alpha3": "SSD",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-729",
+      "oksm": "729",
+      "alpha2": "SD",
+      "alpha3": "SDN",
+      "status": "Действует",
+      "geometry": "SDN"
+    },
+    {
+      "code": "geo-oksm-732",
+      "oksm": "732",
+      "alpha2": "EH",
+      "alpha3": "ESH",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-740",
+      "oksm": "740",
+      "alpha2": "SR",
+      "alpha3": "SUR",
+      "status": "Действует",
+      "geometry": "SUR"
+    },
+    {
+      "code": "geo-oksm-744",
+      "oksm": "744",
+      "alpha2": "SJ",
+      "alpha3": "SJM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-748",
+      "oksm": "748",
+      "alpha2": "SZ",
+      "alpha3": "SWZ",
+      "status": "Действует",
+      "geometry": "SWZ"
+    },
+    {
+      "code": "geo-oksm-752",
+      "oksm": "752",
+      "alpha2": "SE",
+      "alpha3": "SWE",
+      "status": "Действует",
+      "geometry": "SWE"
+    },
+    {
+      "code": "geo-oksm-756",
+      "oksm": "756",
+      "alpha2": "CH",
+      "alpha3": "CHE",
+      "status": "Действует",
+      "geometry": "CHE"
+    },
+    {
+      "code": "geo-oksm-760",
+      "oksm": "760",
+      "alpha2": "SY",
+      "alpha3": "SYR",
+      "status": "Действует",
+      "geometry": "SYR"
+    },
+    {
+      "code": "geo-oksm-762",
+      "oksm": "762",
+      "alpha2": "TJ",
+      "alpha3": "TJK",
+      "status": "Действует",
+      "geometry": "TJK"
+    },
+    {
+      "code": "geo-oksm-764",
+      "oksm": "764",
+      "alpha2": "TH",
+      "alpha3": "THA",
+      "status": "Действует",
+      "geometry": "THA"
+    },
+    {
+      "code": "geo-oksm-768",
+      "oksm": "768",
+      "alpha2": "TG",
+      "alpha3": "TGO",
+      "status": "Действует",
+      "geometry": "TGO"
+    },
+    {
+      "code": "geo-oksm-772",
+      "oksm": "772",
+      "alpha2": "TK",
+      "alpha3": "TKL",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-776",
+      "oksm": "776",
+      "alpha2": "TO",
+      "alpha3": "TON",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-780",
+      "oksm": "780",
+      "alpha2": "TT",
+      "alpha3": "TTO",
+      "status": "Действует",
+      "geometry": "TTO"
+    },
+    {
+      "code": "geo-oksm-784",
+      "oksm": "784",
+      "alpha2": "AE",
+      "alpha3": "ARE",
+      "status": "Действует",
+      "geometry": "ARE"
+    },
+    {
+      "code": "geo-oksm-788",
+      "oksm": "788",
+      "alpha2": "TN",
+      "alpha3": "TUN",
+      "status": "Действует",
+      "geometry": "TUN"
+    },
+    {
+      "code": "geo-oksm-792",
+      "oksm": "792",
+      "alpha2": "TR",
+      "alpha3": "TUR",
+      "status": "Действует",
+      "geometry": "TUR"
+    },
+    {
+      "code": "geo-oksm-795",
+      "oksm": "795",
+      "alpha2": "TM",
+      "alpha3": "TKM",
+      "status": "Действует",
+      "geometry": "TKM"
+    },
+    {
+      "code": "geo-oksm-796",
+      "oksm": "796",
+      "alpha2": "TC",
+      "alpha3": "TCA",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-798",
+      "oksm": "798",
+      "alpha2": "TV",
+      "alpha3": "TUV",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-800",
+      "oksm": "800",
+      "alpha2": "UG",
+      "alpha3": "UGA",
+      "status": "Действует",
+      "geometry": "UGA"
+    },
+    {
+      "code": "geo-oksm-804",
+      "oksm": "804",
+      "alpha2": "UA",
+      "alpha3": "UKR",
+      "status": "Действует",
+      "geometry": "UKR"
+    },
+    {
+      "code": "geo-oksm-807",
+      "oksm": "807",
+      "alpha2": "MK",
+      "alpha3": "MKD",
+      "status": "Действует",
+      "geometry": "MKD"
+    },
+    {
+      "code": "geo-oksm-818",
+      "oksm": "818",
+      "alpha2": "EG",
+      "alpha3": "EGY",
+      "status": "Действует",
+      "geometry": "EGY"
+    },
+    {
+      "code": "geo-oksm-826",
+      "oksm": "826",
+      "alpha2": "GB",
+      "alpha3": "GBR",
+      "status": "Действует",
+      "geometry": "GBR"
+    },
+    {
+      "code": "geo-oksm-831",
+      "oksm": "831",
+      "alpha2": "GG",
+      "alpha3": "GGY",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-832",
+      "oksm": "832",
+      "alpha2": "JE",
+      "alpha3": "JEY",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-833",
+      "oksm": "833",
+      "alpha2": "IM",
+      "alpha3": "IMN",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-834",
+      "oksm": "834",
+      "alpha2": "TZ",
+      "alpha3": "TZA",
+      "status": "Действует",
+      "geometry": "TZA"
+    },
+    {
+      "code": "geo-oksm-840",
+      "oksm": "840",
+      "alpha2": "US",
+      "alpha3": "USA",
+      "status": "Действует",
+      "geometry": "USA"
+    },
+    {
+      "code": "geo-oksm-850",
+      "oksm": "850",
+      "alpha2": "VI",
+      "alpha3": "VIR",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-854",
+      "oksm": "854",
+      "alpha2": "BF",
+      "alpha3": "BFA",
+      "status": "Действует",
+      "geometry": "BFA"
+    },
+    {
+      "code": "geo-oksm-858",
+      "oksm": "858",
+      "alpha2": "UY",
+      "alpha3": "URY",
+      "status": "Действует",
+      "geometry": "URY"
+    },
+    {
+      "code": "geo-oksm-860",
+      "oksm": "860",
+      "alpha2": "UZ",
+      "alpha3": "UZB",
+      "status": "Действует",
+      "geometry": "UZB"
+    },
+    {
+      "code": "geo-oksm-862",
+      "oksm": "862",
+      "alpha2": "VE",
+      "alpha3": "VEN",
+      "status": "Действует",
+      "geometry": "VEN"
+    },
+    {
+      "code": "geo-oksm-876",
+      "oksm": "876",
+      "alpha2": "WF",
+      "alpha3": "WLF",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-882",
+      "oksm": "882",
+      "alpha2": "WS",
+      "alpha3": "WSM",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-887",
+      "oksm": "887",
+      "alpha2": "YE",
+      "alpha3": "YEM",
+      "status": "Действует",
+      "geometry": "YEM"
+    },
+    {
+      "code": "geo-oksm-894",
+      "oksm": "894",
+      "alpha2": "ZM",
+      "alpha3": "ZMB",
+      "status": "Действует",
+      "geometry": "ZMB"
+    },
+    {
+      "code": "geo-oksm-895",
+      "oksm": "895",
+      "alpha2": "AB",
+      "alpha3": "ABH",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-896",
+      "oksm": "896",
+      "alpha2": "OS",
+      "alpha3": "OST",
+      "status": "Действует",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-897",
+      "oksm": "897",
+      "alpha2": "DN",
+      "alpha3": "DNR",
+      "status": "Выведен",
+      "geometry": null
+    },
+    {
+      "code": "geo-oksm-898",
+      "oksm": "898",
+      "alpha2": "LN",
+      "alpha3": "LNR",
+      "status": "Выведен",
+      "geometry": null
+    }
+  ]
+}

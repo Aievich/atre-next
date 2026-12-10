@@ -25,6 +25,7 @@ export function createUnifiedMap(world,items) {
   const unitText=(value,unit)=>fmt(value,2)+(unit?' '+unit:'');
   function choose(node,detail) {
     if (dragged) return;
+    detail.atreCode=node._feature?.properties?.atreReference?.code || null;
     selected={kind:detail.kind,name:detail.name,code:detail.code};
     root.querySelectorAll('[data-selected-map]').forEach(el=>el.removeAttribute('data-selected-map'));
     node.setAttribute('data-selected-map','true');
@@ -95,11 +96,14 @@ export function createUnifiedMap(world,items) {
   area.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4&&!dragged){dragged=true;svg.setPointerCapture(event.pointerId)}if(!dragged)return;const rect=svg.getBoundingClientRect(),[x,y,w,h]=drag.view;viewBox=[wrapX(x-dx*w/rect.width),Math.max(0,Math.min(500-h,y-dy*h/rect.height)),w,h];svg.setAttribute('viewBox',viewBox.join(' '));});
   area.addEventListener('pointerup',event=>{if(!drag||event.pointerId!==drag.id)return;drag=null;setTimeout(()=>{dragged=false},0)});
   area.addEventListener('pointercancel',()=>{drag=null;dragged=false});
-  Promise.all([mapData(),fetch('/geo/showcase-ukr-adm1.geojson').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([geo,extra])=>{
+  Promise.all([mapData(),fetch('/geo/showcase-ukr-adm1.geojson').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/data/atre-geography-mapping.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([geo,extra,reference])=>{
     const d3=window.d3;if(!geo||!d3)throw Error('Геометрия недоступна');
     const names={'Kherson Oblast':'Херсонская область','Luhansk Oblast':'Луганская Народная Республика','Donetsk Oblast':'Донецкая Народная Республика','Zaporizhia Oblast':'Запорожская область','Autonomous Republic of Crimea':'Республика Крым','Sevastopol':'г. Севастополь'};
     regions=[...geo.features,...(extra?.features||[]).map(f=>({...f,properties:{...f.properties,name:names[f.properties.shapeName]||f.properties.shapeName}}))].map(f=>reverseFeature(d3,f));
-    const countries=world.features.filter(f=>f.properties.code!=='ATA');
+    const regionRefs=new Map((reference?.regions||[]).filter(r=>r.geometry).map(r=>[r.geometry,r]));
+    const countryRefs=new Map((reference?.countries||[]).filter(r=>r.geometry&&r.status==='Действует').map(r=>[r.geometry,r]));
+    regions=regions.map(f=>({...f,properties:{...f.properties,atreReference:regionRefs.get(f.properties.name)||null}}));
+    const countries=world.features.filter(f=>f.properties.code!=='ATA').map(f=>({...f,properties:{...f.properties,atreReference:countryRefs.get(f.properties.code)||null}}));
     projection=d3.geoEquirectangular().scale(1000/(2*Math.PI)).translate([500,250]);
     const path=d3.geoPath(projection),center=projection([100,60]);
     const width=700,height=350;
