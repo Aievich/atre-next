@@ -8,6 +8,7 @@ import {matchesTaxonomy,taxonomyFields} from './taxonomy.mjs';
 import {demoInvestmentDataset,demoSubscriptionActive,investmentId} from './demo-subscription.mjs';
 import {localBudgetMetadata,mountBudgetIncome} from './budget-platform.mjs';
 import {desktopLayout} from './desktop-layout.mjs';
+import {startMapShowcase} from './map-showcase.mjs';
 
 export const geoRoute = '/geoanalytics';
 const budget = {id:'regional-budgets', title:'Бюджеты регионов', materialTitle:'АТРЭ ГеоЭкономика', access:'open'};
@@ -329,6 +330,7 @@ export function geoanalyticsPage(C,G,params,main,focusId,signal) {
     const paint=()=>{const access=catalog.querySelector('[data-initial-access]').value,sector=catalog.querySelector('[data-taxonomy="sector"]').value;const filtered=items.filter(item=>(!access||item.access===access)&&matchesTaxonomy(C,item,{sector}));catalog.querySelector('.geo-catalog-list').innerHTML=filtered.map(item=>datasetCard(item,false)).join('')||'<p class="caption">По выбранным фильтрам наборов нет.</p>';};
     catalog.addEventListener('change',paint);catalog.addEventListener('click',event=>{const target=event.target.closest('[data-geo-dataset]');if(!target)return;map.root.querySelector('.geo-overview-drawer').open=false;location.hash=geoRoute+'?dataset='+encodeURIComponent(target.dataset.geoDataset);});paint();map.setCatalog(catalog);
     map.setLayer();
+    startMapShowcase(map,allItems,signal);
     return;
   }
   map.setLayer({kind:'none',label:'Загружаем выбранный набор…'});

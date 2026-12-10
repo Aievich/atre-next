@@ -42,14 +42,14 @@ export function renderConsultingHome(practices,materials,news,projects=[]) {
   <section class="hero consulting-hero" aria-labelledby="consulting-title">
     <div class="hero-copy">
       <p class="eyebrow light">КОНСАЛТИНГ АТРЭ</p>
-      <h1 id="consulting-title">Стратегия, данные и внедрение</h1>
+      <h1 id="consulting-title">Экспертиза для развития экономики</h1>
       <p>Помогаем компаниям, органам власти и институтам развития оценивать рынки и инвестиции, разрабатывать стратегии и внедрять изменения.</p>
       <div class="actions">
         ${link('#/request?kind=consulting','Обсудить проект','button peach')}
         ${link('#/about/projects','Посмотреть проекты','button outline-light')}
       </div>
     </div>
-  <section class="consulting-services" id="consulting-services" tabindex="-1" data-carousel data-interval="7000" aria-labelledby="consulting-services-title">
+  <div class="consulting-hero-panel"><div class="consulting-hero-switch" role="group" aria-label="Вид шапки"><button type="button" data-hero-view="services" aria-pressed="true">Направления</button><button type="button" data-hero-view="globe" aria-pressed="false">Сфера на всю ширину</button></div><div class="consulting-globe" hidden></div><section class="consulting-services" id="consulting-services" tabindex="-1" data-carousel data-interval="7000" aria-labelledby="consulting-services-title">
     <div class="section-title">
       <h2 id="consulting-services-title">Чем можем помочь</h2>
       <div class="consulting-service-tools">
@@ -67,7 +67,7 @@ export function renderConsultingHome(practices,materials,news,projects=[]) {
       </article>`;
     }).join('')}</div>
     <div class="carousel-progress" aria-hidden="true"><span data-carousel-progress></span></div>
-  </section>
+  </section></div>
   </section>
   <section class="section consulting-resources">
     <h2>Аналитика АТРЭ</h2>

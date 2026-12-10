@@ -16,6 +16,7 @@ import {budgetImportAvailable,detectBudgetPlatform,loadBudgetPlatformData,localB
 import {budgetDocumentMarkup,budgetDocumentQuestion,localBudgetDocumentSearch,splitBudgetQuestion} from './budget-documents.mjs';
 import {desktopLayout} from './desktop-layout.mjs';
 import {renderClientEditorial} from './client-editorial.mjs';
+import {mountExpertiseGlobe} from './expertise-globe.mjs';
 const $=s=>document.querySelector(s), main=$('#main');
 const C=await fetch('/data/source-corpus.json').then(r=>r.json());
 const news=await fetch('/data/news.json').then(r=>r.json());
@@ -54,6 +55,7 @@ function home(params){
   if (consulting) {
     document.title = 'Консалтинг АТРЭ · Главная';
     main.innerHTML = renderHomeSwitch(true)+renderConsultingHome(expertise.practices,materials,news,projects);
+    mountExpertiseGlobe(main,expertise.practices,desktopSession.signal);
   } else {
     main.innerHTML=renderHomeSwitch(false)+renderHome({...C,projects},news,expertise.practices,searchableDatasets.length);
     bindHeroShowcase(main);

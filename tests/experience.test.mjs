@@ -32,7 +32,8 @@ test('home variants have shareable addresses and consulting links to existing pa
  assert.doesNotMatch(markup,/consulting-proof/);
  assert.match(markup,/class="consulting-analytics"[\s\S]*class="featured-report"[\s\S]*class="hero-data"/);
  assert.match(markup,/class="section consulting-news"[\s\S]*href="#\/news\/lotus-platform"/);
- assert.match(markup,/class="hero consulting-hero"[\s\S]*id="consulting-services"[\s\S]*data-carousel-progress[\s\S]*<\/section>\s*<\/section>/);
+ assert.match(markup,/data-hero-view="globe"/);
+ assert.match(markup,/class="hero consulting-hero"[\s\S]*id="consulting-services"[\s\S]*data-carousel-progress[\s\S]*<\/section><\/div>\s*<\/section>/);
  assert.doesNotMatch(markup,/Посмотреть услуги/);
  assert.ok(markup.includes('href="#/request?kind=consulting"'));
  assert.ok(markup.includes('href="#/request"'));
