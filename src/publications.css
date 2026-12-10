@@ -349,3 +349,57 @@
 .news-editorial .news-featured p:not(.caption){max-width:58ch;line-height:1.6}
 .news-editorial .news-compact-feed{padding-block:clamp(32px,5vw,64px)}
 .news-editorial .news-list-entry:not(.news-featured){padding-block:22px;border-bottom:1px solid #c8d8d9}
+
+/* Individual news stories follow the editorial hierarchy of consulting. */
+.news-article{padding-block:clamp(36px,6vw,80px) clamp(72px,10vw,140px);color:#103b4e}
+.news-article .breadcrumb{display:inline-block;margin-bottom:clamp(32px,5vw,64px)}
+.news-article>header{padding-bottom:clamp(36px,5vw,64px);border-bottom:1px solid #c8d8d9}
+.news-article>header h1{max-width:22ch;margin:.4em 0; font-size:clamp(2.4rem,5vw,5rem);line-height:1.05;letter-spacing:-.045em}
+.news-article>header .lead{max-width:65ch;line-height:1.6}
+.news-article-body{max-width:75ch;margin:clamp(40px,6vw,80px) auto;line-height:1.8;font-size:clamp(1rem,1.15vw,1.15rem)}
+.news-article-body p+p{margin-top:1.5em}
+.news-article-sources{padding-block:clamp(24px,3vw,40px);border-top:1px solid #c8d8d9}
+.news-article-sources h2{font-size:clamp(1.35rem,2vw,2rem);letter-spacing:-.03em}
+.news-article-sources a{display:block;width:fit-content;margin-top:1em;text-underline-offset:.25em}
+
+/* Ordinary research articles retain their reader and data controls. */
+.study{padding-top:clamp(36px,5vw,72px);padding-bottom:clamp(72px,9vw,120px)}
+.study>.breadcrumb{display:inline-block;margin-bottom:clamp(28px,4vw,48px)}
+.study .study-heading{align-items:center;gap:clamp(32px,6vw,88px);padding-bottom:clamp(40px,6vw,80px);border-bottom:1px solid #c8d8d9}
+.study .study-heading h1{max-width:22ch;font-size:clamp(2.4rem,4.6vw,4.7rem);line-height:1.06;letter-spacing:-.045em}
+.study .study-heading .lead{max-width:60ch;line-height:1.65}
+.study .study-cover{max-width:100%;height:auto;object-fit:contain}
+.study .material-citation{padding-block:22px;border-bottom:1px solid #c8d8d9}
+.study .reader{margin-top:clamp(40px,6vw,80px);column-gap:clamp(32px,5vw,72px)}
+.study .article section h2{letter-spacing:-.035em;line-height:1.12}
+.study .article section p{line-height:1.75}
+@media(max-width:650px){.study .study-cover{display:block;max-height:300px;justify-self:start}.study .reader{row-gap:32px}}
+
+/* A compact working surface in the site's editorial visual language. */
+.search-page{padding-top:clamp(32px,5vw,64px);padding-bottom:clamp(72px,9vw,120px)}
+.search-page>.page-heading{padding-top:0;padding-bottom:clamp(28px,4vw,48px)}
+.search-page>.page-heading h1{max-width:22ch;font-size:clamp(2.5rem,4.5vw,4.5rem);line-height:1.08;letter-spacing:-.04em}
+.search-page>.page-heading .lead{max-width:65ch;line-height:1.6}
+.search-page .large-search{border:1px solid #a9c5cb;background:#fff;box-shadow:none}
+.search-page .large-search:focus-within{outline:2px solid #21667a;outline-offset:3px}
+.search-page>.filterbar{padding-block:18px;border-bottom:1px solid #c8d8d9}
+.search-page #search-results{max-width:960px;padding-top:clamp(28px,4vw,48px)}
+.search-page .search-result{padding-block:26px;border-bottom:1px solid #c8d8d9}
+.search-page .search-result h3{font-size:clamp(1.3rem,2vw,1.8rem);line-height:1.2;letter-spacing:-.025em}
+.search-page .search-result h3 a{text-underline-offset:.2em}
+.search-page .search-result p:not(.eyebrow){line-height:1.65}
+.search-page .suggested{padding-block:12px 32px}
+@media(max-width:650px){.search-page .large-search{gap:8px}.search-page .search-result{padding-block:20px}}
+
+/* Provenance page: clear reading hierarchy and source links. */
+.container:has(>.source-grid){padding-top:clamp(32px,5vw,64px);padding-bottom:clamp(72px,9vw,120px)}
+.container:has(>.source-grid)>.page-heading{padding-top:0;padding-bottom:clamp(35px,5vw,70px);border-bottom:1px solid #c8d8d9}
+.container:has(>.source-grid)>.page-heading h1{font-size:clamp(2.5rem,5vw,5rem);line-height:1.06;letter-spacing:-.045em}
+.container:has(>.source-grid)>.page-heading .lead{max-width:60ch;line-height:1.6}
+.source-grid{gap:clamp(36px,6vw,80px);padding-top:clamp(36px,5vw,72px)}
+.source-grid section{min-width:0}
+.source-grid h2{font-size:clamp(1.7rem,2.4vw,2.5rem);line-height:1.15;letter-spacing:-.035em;margin-top:1.8em}
+.source-grid h2:first-child{margin-top:0}
+.source-grid p{max-width:65ch;line-height:1.7}
+.source-grid .related-list>div{padding-block:18px;border-bottom:1px solid #c8d8d9}
+.source-grid a{text-underline-offset:.2em}

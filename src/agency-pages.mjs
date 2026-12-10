@@ -121,11 +121,11 @@ export function pressRequestHref(data) {
 
 export function mediaPage(main) {
   main.innerHTML = `<div class="container agency-page agency-media-page">
-    <header class="page-heading"><div><h1>Для СМИ</h1><p class="lead">Экспертные комментарии, интервью и публикации АТРЭ.</p></div></header>
-    <section class="media-publications"><h2>АТРЭ в СМИ</h2><div class="agency-grid">
+    <header class="page-heading"><div><p class="eyebrow">АТРЭ · ДЛЯ СМИ</p><h1>Для СМИ</h1><p class="lead">Экспертные комментарии, интервью и публикации АТРЭ.</p><div class="media-hero-actions"><button type="button" class="button dark" data-media-jump="media-contact">Связаться с пресс-службой ↓</button><button type="button" class="text-button" data-media-jump="media-publications">Публикации и комментарии ↓</button></div></div></header>
+    <section id="media-publications" class="media-publications"><p class="eyebrow">КОММЕНТАРИИ И ИНТЕРВЬЮ</p><h2>АТРЭ в СМИ</h2><div class="agency-grid">
     ${media.map(([date,source,title,note,url])=>`<article class="agency-panel"><p class="eyebrow">${source} · <time datetime="${date}">${day.format(new Date(date))}</time></p><h3>${outbound(url,title)}</h3><p>${note}</p></article>`).join('')}
     </div><p>${outbound('https://agencytde.ru/media/','Архив публикаций на сайте АТРЭ')}</p></section>
-    <div class="agency-split media-contacts">
+    <div id="media-contact" class="agency-split media-contacts">
       <section class="agency-panel"><h2>Пресс-служба</h2><p><a href="mailto:${pressEmail}">${pressEmail}</a></p><p>${phone}</p>
         <p>Укажите вопрос, название редакции и срок, к которому нужен комментарий.</p></section>
       <section class="agency-panel"><h2>Запросить мнение АТРЭ</h2>
@@ -143,6 +143,9 @@ export function mediaPage(main) {
       </section>
     </div>
   </div>`;
+  main.querySelectorAll('[data-media-jump]').forEach(button=>button.addEventListener('click',()=>{
+    main.querySelector('#'+button.dataset.mediaJump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }));
   const form = main.querySelector('#press-request');
   const status = form.querySelector('[data-press-status]');
   form.querySelector('[data-press-mail]').addEventListener('click',()=>{
@@ -236,8 +239,8 @@ function renderPartners(groups) {
 }
 
 export function partnersPage(main,data) {
-  main.innerHTML = `<div class="container agency-page">${aboutNav('partners')}
-    <header class="page-heading"><div><h1>Клиенты и партнёры</h1></div></header>
+  main.innerHTML = `<div class="container agency-page agency-partners-page">${aboutNav('partners')}
+    <header class="page-heading"><div><p class="eyebrow">СОТРУДНИЧЕСТВО</p><h1>Клиенты и партнёры</h1></div></header>
     <div class="agency-partner-groups">${data.partners.map(group=>`<section class="agency-panel">
       <h2>${e(group.title)}</h2><ul>${group.organizations.map(item=>partnerLogo(item,true)).join('')}</ul>
     </section>`).join('')}</div>

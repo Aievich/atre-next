@@ -6,7 +6,7 @@ import {renderInteractivePolymer} from './polymer-interactive.mjs';
 import {datasets,atlasLayers,clientPage,enhanceHome,stopHero,otherAtlas,layerPicker,flipBack,datasetInsight,sliceState} from './annotations.mjs';
 import {renderHome,renderHomeSwitch,renderConsultingHome,bindHeroShowcase,renderOverview,renderComparison,parseAtlasState,allMetricsCsv,citationText} from './experience.mjs';
 import {esc as e,norm,search,fmt,signed,metrics,csvRows,buildSearchIndex,answerChart,assistantRoute} from './lib.mjs';
-import {renderTags,filterPublications,enhancePageCarousels,renderNews,renderNewsArticle} from './publications.mjs';
+import {renderTags,filterPublications,enhancePageCarousels,renderNews,renderNewsArticle,carouselIconButton,carouselClock} from './publications.mjs';
 import {matchesTaxonomy,sectors,taxonomyFields,bindTaxonomy} from './taxonomy.mjs';
 import {mediaPage,aboutPage,teamPage,partnersPage,consultingRequestPage} from './agency-pages.mjs';
 import {agencyProjects,projectHref,projectsPage,projectPage,directionsPage,expertisePage,researchPractices} from './agency-expertise.mjs';
@@ -75,7 +75,7 @@ function studyList(params) {
   const tag = params.get('tag') || '';
   main.innerHTML = `<div class="container">
     ${heading('ИССЛЕДОВАНИЯ','Знание, с которым<br>можно работать.','Доклады, цифровые публикации и мониторинги — с источниками и доступными данными.')}
-    ${materials[0]?`<section class="catalog-feature"><div class="catalog-feature-art" aria-hidden="true">${materials[0].coverHref?`<img src="${e(materials[0].coverHref)}" alt="" loading="lazy">`:''}</div><div><p class="eyebrow">ИССЛЕДОВАНИЕ АТРЭ</p><h2>${e(materials[0].title)}</h2><p>${e(materials[0].summary||materials[0].description||'Анализ тенденций и данных — с возможностью перейти к материалу и его источникам.')}</p>${a(href(materials[0]),'Открыть исследование ↗','catalog-feature-link')}</div></section>`:''}
+    ${materials[0]?`<section class="catalog-feature"><div class="catalog-feature-art" aria-hidden="true">${materials[0].coverHref?`<img src="${e(materials[0].coverHref)}" alt="" loading="lazy">`:''}</div><div class="catalog-feature-copy"><p class="eyebrow">ИССЛЕДОВАНИЕ АТРЭ</p><h2>${e(materials[0].title)}</h2><p>${e(materials[0].summary||materials[0].description||'Анализ тенденций и данных — с возможностью перейти к материалу и его источникам.')}</p>${a(href(materials[0]),'Открыть исследование ↗','catalog-feature-link')}</div></section>`:''}
     <p class="catalog-guide">Используйте фильтры по формату, практике, отрасли и дате. Кнопка «Цифры доклада» открывает показатели и источники.</p><div class="filterbar catalog-filterbar">
       <label>Поиск<input id="catalog-query" placeholder="Название или ключевое слово" aria-label="Фильтр исследований"></label>
       <label>Формат<select id="catalog-type">
@@ -95,6 +95,20 @@ function studyList(params) {
     ${tag ? `<p class="catalog-tag">Тег <strong>${e(tag)}</strong> ${a('#/studies','Сбросить тег','catalog-clear-tag')}</p>` : ''}
     <div id="catalog-results"></div>
   </div>`;
+  const feature=main.querySelector('.catalog-feature');
+  const featured=materials.filter(item=>item.coverHref);
+  if(feature && featured.length>1){
+    let active=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const art=feature.querySelector('.catalog-feature-art'),copy=feature.querySelector('.catalog-feature-copy');
+    copy.insertAdjacentHTML('afterbegin',`<div class="catalog-feature-controls carousel-controls">${carouselIconButton('pause','Приостановить смену исследований','data-feature-pause')}${carouselIconButton('previous','Предыдущее исследование','data-feature-prev')}${carouselIconButton('next','Следующее исследование','data-feature-next')}</div>`);
+    const paint=()=>{const item=featured[active];art.innerHTML=`<img src="${e(item.coverHref)}" alt="" loading="lazy">`;copy.querySelector('h2').textContent=item.title;copy.querySelector('h2+p').textContent=item.summary||item.description||'Откройте исследование и его источники.';copy.querySelector('.catalog-feature-link').href=href(item);const label=paused?'Возобновить смену исследований':'Приостановить смену исследований';copy.querySelector('[data-feature-pause]').outerHTML=carouselIconButton(paused?'play':'pause',label,'data-feature-pause');copy.querySelector('[data-feature-pause]').onclick=toggle;};
+    const clock=carouselClock(feature,feature,7000,()=>!paused,()=>{active=(active+1)%featured.length;paint();});
+    const toggle=()=>{paused=!paused;const focused=document.activeElement===copy.querySelector('[data-feature-pause]');paint();if(focused)copy.querySelector('[data-feature-pause]').focus({preventScroll:true});clock.sync();};
+    copy.querySelector('[data-feature-prev]').onclick=()=>{active=(active-1+featured.length)%featured.length;paint();clock.reset();};
+    copy.querySelector('[data-feature-next]').onclick=()=>{active=(active+1)%featured.length;paint();clock.reset();};
+    const observer=new MutationObserver(()=>{if(!feature.isConnected){clock.stop();observer.disconnect();}});observer.observe(main,{childList:true});
+    paint();
+  }
   const fields = {
     query: $('#catalog-query'), format: $('#catalog-type'), practice: $('#catalog-practice'),
     sector: $('#catalog-sector'), from: $('#catalog-from'), to: $('#catalog-to')
