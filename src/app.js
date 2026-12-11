@@ -23,7 +23,7 @@ const C=await fetch('/data/source-corpus.json').then(r=>r.json());
 const news=await fetch('/data/news.json').then(r=>r.json());
 const expertise=await fetch('/data/agency-expertise.json').then(r=>r.json());
 const projects=agencyProjects(C,expertise);
-const G=await fetch('/geo/countries.json').then(r=>r.json());
+const G=await fetch('/geo/countries-display.json').then(r=>r.json());
 const polymerDigital=await loadPolymer(C);
 const materials=C.materials, territories=C.atlas.territories;
 let chat=[],country='0',datasetOrder={},view='map',metric=0,selected=new Set(territories.map(x=>x.id));
@@ -51,9 +51,9 @@ function kpis(m){return `<div class="kpi-grid">${(m.keyMetrics||[]).map(k=>`<div
 function home(params){
   const section = params.get('section');
   if(params.get('view')==='adaptive' && section!=='actual') {
-    document.title='АТРЭ · Адаптивная главная';
+    document.title='АТРЭ · Главная «Баланс»';
     main.innerHTML=renderHomeSwitch(false,true)+renderAdaptiveHome(C);
-    bindAdaptiveHome(main,params);
+    bindAdaptiveHome(main,desktopSession.signal,C);
     return;
   }
   const consulting = params.get('view')!=='research' && section!=='actual';

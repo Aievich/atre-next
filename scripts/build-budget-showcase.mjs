@@ -69,7 +69,7 @@ export async function buildBudgetShowcase(incomeFolder) {
   const siteSets = [...buildDatasets(JSON.parse(await read('data/source-corpus.json'))), demoInvestmentDataset(true)];
   const worldProjection = d3.geoNaturalEarth1().fitExtent([[8,8],[872,390]],{type:'Sphere'});
   const worldPath = d3.geoPath(worldProjection).digits(1);
-  const world = JSON.parse(await read('public/geo/countries.json')).features.map(feature =>
+  const world = JSON.parse(await read('public/geo/countries-display.json')).features.map(feature =>
     ({name:feature.properties.name,code:feature.properties.code,path:worldPath(feature)}));
   const points = [
     ['город Байконур',63.32,45.62],['Федеральная территория "Сириус"',39.97,43.41]

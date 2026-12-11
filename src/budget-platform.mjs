@@ -25,7 +25,10 @@ const resource = async (url, kind) => {
 };
 
 export function loadBudgetPlatformData() {
-  dataRequest ??= resource(budgetSource.data,'json').catch(error=>{dataRequest=undefined;throw error;});
+  dataRequest ??= Promise.all([resource(budgetSource.data,'json'),resource('./geo/countries-display.json','json')]).then(([data,world])=>({
+    ...data,countries:world.features.filter(item=>item.properties.code && item.properties.code!=='ATA')
+      .map(item=>({...item,properties:{id:item.properties.code,name:item.properties.name}}))
+  })).catch(error=>{dataRequest=undefined;throw error;});
   return dataRequest;
 }
 

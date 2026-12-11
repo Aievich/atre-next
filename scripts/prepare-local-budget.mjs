@@ -22,7 +22,7 @@ income.categories = incomeTree(income.categories).map(item=>{
   const parent = knownParents.get(item.id);
   return parent && ids.has(parent) ? {...item,parent} : item;
 });
-const geography = JSON.parse(await readFile('public/geo/countries.json','utf8'));
+const geography = JSON.parse(await readFile('public/geo/countries-display.json','utf8'));
 const countries = geography.features.filter(item=>item.properties.code && item.properties.code!=='ATA')
   .map(item=>({...item,properties:{id:item.properties.code,name:item.properties.name}}));
 const data = JSON.stringify({geometry,districts,points,countries,income});

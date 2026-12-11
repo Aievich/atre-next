@@ -22,7 +22,7 @@ export function renderHomeSwitch(consulting, adaptive=false) {
  return `<nav class="home-switch" aria-label="Вариант главной страницы">
    <div><a href="#/?view=research"${!consulting&&!adaptive?' aria-current="page"':''}>Исследования и данные</a>
    <a href="${consultingHome}"${consulting&&!adaptive?' aria-current="page"':''}>Консалтинг</a>
-   <a href="#/?view=adaptive"${adaptive?' aria-current="page"':''}>Адаптивная главная</a></div>
+   <a href="#/?view=adaptive"${adaptive?' aria-current="page"':''}>Баланс</a></div>
  </nav>`;
 }
 

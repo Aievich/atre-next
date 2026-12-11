@@ -13,6 +13,8 @@ await writeFile('dist/materials/volna-preemstvennosti/volna-preemstvennosti.pdf'
 for(const [from,to] of [['src/report-visuals.mjs','dist/report-visuals.mjs'],['src/voice-commands.mjs','dist/voice-commands.mjs'],['src/voice-control.mjs','dist/voice-control.mjs'],['src/voice-control.css','dist/voice-control.css'],['src/report-reading.mjs','dist/report-reading.mjs'],['src/polymer-report.mjs','dist/polymer-report.mjs'],['src/polymer-report.css','dist/polymer-report.css'],['index.html','dist/index.html'],['src/data-model.mjs','dist/data-model.mjs'],['src/dataset-sources.mjs','dist/dataset-sources.mjs'],['src/geo-experience.mjs','dist/geo-experience.mjs'],['src/annotations.mjs','dist/annotations.mjs'],['src/annotations.css','dist/annotations.css'],['src/app.js','dist/app.js'],['src/style.css','dist/style.css'],['src/experience.css','dist/experience.css'],['src/lib.mjs','dist/lib.mjs'],['src/experience.mjs','dist/experience.mjs']])await copyFile(from,to);
 for (const module of ['digital-report','digital-report-controls','polymer-paragraphs','polymer-summary','polymer-interactive']) await copyFile('src/'+module+'.mjs','dist/'+module+'.mjs');
 await copyFile('src/adaptive-home.mjs','dist/adaptive-home.mjs');
+await copyFile('src/balance-home-template.mjs','dist/balance-home-template.mjs');
+await copyFile('src/balance-home.css','dist/balance-home.css');
 await copyFile('src/polymer-interactive.css','dist/polymer-interactive.css');
 await mkdir('dist/data',{recursive:true});
 // Only the checked country and region links are shipped; municipal records stay internal.
