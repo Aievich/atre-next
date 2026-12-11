@@ -17,6 +17,7 @@ import {budgetDocumentMarkup,budgetDocumentQuestion,localBudgetDocumentSearch,sp
 import {desktopLayout} from './desktop-layout.mjs';
 import {renderClientEditorial} from './client-editorial.mjs';
 import {mountExpertiseGlobe} from './expertise-globe.mjs';
+import {renderAdaptiveHome,bindAdaptiveHome} from './adaptive-home.mjs';
 const $=s=>document.querySelector(s), main=$('#main');
 const C=await fetch('/data/source-corpus.json').then(r=>r.json());
 const news=await fetch('/data/news.json').then(r=>r.json());
@@ -49,6 +50,12 @@ function cards(ms,tagFilters){return `<div class="material-grid">${ms.map(m=>`<a
 function kpis(m){return `<div class="kpi-grid">${(m.keyMetrics||[]).map(k=>`<div class="kpi"><strong>${e(k.value)}</strong><p>${e(k.label)}</p><small>${e(k.period)} · ${e(k.source||'АТРЭ')}</small>${k.sourceHref?source(k.sourceHref,'Источник ↗'):''}</div>`).join('')}</div>`}
 function home(params){
   const section = params.get('section');
+  if(params.get('view')==='adaptive' && section!=='actual') {
+    document.title='АТРЭ · Адаптивная главная';
+    main.innerHTML=renderHomeSwitch(false,true)+renderAdaptiveHome(C);
+    bindAdaptiveHome(main,params);
+    return;
+  }
   const consulting = params.get('view')!=='research' && section!=='actual';
   const switchFocused = document.activeElement?.closest('.home-switch');
   metric=0;
