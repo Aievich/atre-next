@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>АТРЭ · Сравнение прототипов главной</title>
+<link rel="stylesheet" href="prototype.css">
+<script src="prototype.js" defer></script>
+</head>
+<body>
+<header class="lab" hidden>
+  <strong>АТРЭ / Сравнение главной</strong>
+  <div class="lab-controls">
+    <label>Вариант <select id="variant"><option value="a">A · Два направления</option><option value="b" selected>B · Редакционная главная</option><option value="c">C · История данных</option></select></label>
+    <label>Экран <select id="device"><option value="full">По ширине окна</option><option value="1440">1440 px</option><option value="768">Планшет · 768 px</option><option value="390">Телефон · 390 px</option></select></label>
+    <label>Сопоставить с <select id="compare"><option value="">Не выбрано</option><option value="a">A · Два направления</option><option value="b">B · Редакционная главная</option><option value="c">C · История данных</option></select></label>
+  </div>
+  <p id="variant-note"></p>
+</header>
+<div id="previews"></div>
+<template id="forecast-context">
+  <p class="forecast-period">Прогноз к 2031 году · к уровню 2025 года</p>
+  <p class="forecast-source"><a href="../../../../../public/materials/cod-2026/cod-2026.pdf#page=4">Источник · доклад АТРЭ, с. 4 ↗</a></p>
+</template>
+<template id="page">
+  <article class="homepage" data-focus="1">
+    <header class="site-head">
+      <a href="#hero" data-local="hero" aria-label="АТРЭ, начало страницы"><img src="../../../../../public/brand/logo-full-dark.svg" alt="АТРЭ"></a>
+      <nav aria-label="Основные разделы"><a data-route="/topics">Консалтинг</a><a data-route="/studies">Исследования</a><a data-route="/about">Об АТРЭ</a><a data-route="/search">Поиск</a></nav>
+      <a class="header-contact" data-route="/request?kind=consulting">Обсудить проект ↗</a>
+    </header>
+    <main>
+      <section class="hero" data-anchor="hero">
+        <div class="intro">
+          <p class="kicker">Агентство трансформации и развития экономики</p>
+          <h1>От данных к стратегическим решениям</h1>
+          <p>Исследуем рынки и территории. Помогаем бизнесу и государству принимать решения.</p>
+          <div class="hero-links"><a data-route="/topics">Консалтинг ↗</a><a data-route="/studies">Исследования ↗</a></div>
+        </div>
+        <div class="scene">
+          <div class="image-panel"><p class="kicker">Консалтинг</p><p class="feature-title">Стратегия и развитие</p><a data-route="/topics/practice/strategy">Смотреть практику ↗</a></div>
+          <div class="data-panel">
+            <p class="kicker">Исследования и данные</p>
+            <p class="feature-title" data-feature>Как ЦОД меняют энергетику России</p>
+            <div class="chart" role="group" aria-label="Рост потребления электроэнергии в пяти территориях, прогноз к 2031 году"></div>
+            <a data-feature-link data-route="/study/cod-2026">Читать исследование ↗</a>
+          </div>
+          <input class="divider" type="range" min="0" max="100" step="1" value="50" aria-label="Фокус главной: консалтинг, баланс или аналитика" aria-valuetext="Баланс">
+        </div>
+      </section>
+      <div class="focus-bar">
+        <fieldset><legend>Фокус главной</legend><div class="choices">
+          <label><input type="radio" value="0">Консалтинг</label>
+          <label><input type="radio" value="1" checked>Баланс</label>
+          <label><input type="radio" value="2">Аналитика и данные</label>
+        </div></fieldset>
+        <p class="focus-help" aria-live="polite"></p>
+      </div>
+      <div class="sections">
+        <section class="section" data-key="services"><p class="kicker">Практики</p><h2>От анализа рынка до стратегии</h2><p>Оценка рынков и инвестиций, разработка стратегии и повышение операционной эффективности.</p><div class="text-links"><a data-route="/topics/practice/strategy">Стратегия и развитие ↗</a><a data-route="/topics/practice/investment">Финансы и инвестиции ↗</a><a data-route="/topics?view=sectors">Отраслевая экспертиза ↗</a></div></section>
+        <section class="section" data-key="research"><p class="kicker">Исследования АТРЭ</p><h2>Как центры обработки данных меняют ландшафт электроэнергетики России</h2><p>Доклад анализирует территориальный дисбаланс и сценарии роста мощности ЦОД. Прогнозные и сценарные значения в докладе имеют разные горизонты.</p><div class="text-links"><a data-route="/study/cod-2026">Читать доклад ↗</a><a data-route="/studies">Все исследования ↗</a></div></section>
+        <section class="section" data-key="data"><p class="kicker">Геосравнение</p><h2>Рост потребления электроэнергии</h2><div class="chart" role="group" aria-label="Рост потребления электроэнергии в пяти территориях, прогноз к 2031 году"></div><p>Прогноз к 2031 году относительно базы 2025 года. Выборка из пяти территорий исходного прогноза. Значения не показывают дефицит мощности или долю ЦОД.</p><div class="text-links"><a href="../../../../../public/materials/cod-2026/cod-2026.pdf#page=4">Источник · доклад АТРЭ, с. 4 ↗</a><a data-route="/geoanalytics?dataset=territories&amp;columns=cons">Аналитическая платформа ↗</a></div></section>
+        <section class="section" data-key="projects"><p class="kicker">Опыт и команда</p><h2>Проектный опыт АТРЭ</h2><p>Проекты можно искать по практикам и отраслям. Сведения о команде доступны в отдельном разделе.</p><div class="text-links"><a data-route="/about/projects">Каталог проектов ↗</a><a data-route="/about/team">Команда ↗</a></div></section>
+      </div>
+      <section class="contact"><p class="kicker">Связаться с АТРЭ</p><h2>Обсудим вашу задачу</h2><a data-route="/request">Выбрать тему обращения ↗</a></section>
+    </main>
+  </article>
+</template>
+</body></html>
